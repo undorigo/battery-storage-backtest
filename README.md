@@ -16,7 +16,13 @@ prices are known. How much of the possible money does a price forecast actually 
 Tested on 2024–25, two years kept aside until the end and checked once.
 
 **See it on a page:** <https://battery-storage-backtest-aqevrymuvf2pb9jrjpmxc9.streamlit.app/>. Pick any day of 2023–25 and see what the battery bought and sold,
-against the best it could have done.
+against the best it could have done. After 12 hours without visitors the free host puts the page to
+sleep: one click on *Yes, get this app back up!* wakes it.
+
+**Running now, for real.** Since 19 November 2026 GitHub forecasts tomorrow every evening and commits
+the plan before the day begins, so git's own timestamp proves it came first ([the record](reports/daily.csv),
+[a check each morning](../../issues/1)). Each evening also reads the last four weeks for drift. Ends
+18 December.
 
 | 1 MW / 2 MWh battery, per year | Earned | Share of the best possible |
 |---|---|---|
@@ -82,7 +88,7 @@ Python 3.11 and a free ENTSO-E account, which provides the data token. Step-by-s
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/python -m pytest tests/ -q     # 341 tests, offline, ~3 min
+.venv/bin/python -m pytest tests/ -q     # every test, offline, ~4 min
 just pull                                # the data, ~20 min
 just final-score                         # forecasts for 2024–25, ~40 min
 just final-score ranges                  # their price ranges, ~4.5 h
@@ -93,19 +99,21 @@ just final-score 2026                    # January to October 2026, ~2 h
 **The long runs are a one-off check, not what forecasting costs.** `just final-score` and
 `just final-score ranges` replay two whole years, refitting every day, to regenerate the results.
 Forecasting and planning a single day takes about 3 seconds, and its price range about 18 more,
-measured on the 2026 replay; the daily command is still to be built.
+measured on the 2026 replay; `just tomorrow` does it each evening (below).
 
 ### Next steps
 
-- **Run it every day.** The data reaches tomorrow (`just pull recent`, about 2 minutes), and
-  `just tomorrow` (built 13 November) pays the days whose prices have cleared, then forecasts and plans
-  tomorrow. It runs after 18:00, when tomorrow's wind and solar forecast is on ENTSO-E (see *Limits*),
-  and sends the average of the three forecasts, without price limits, because that earned the most on
-  every reading; the simple rule's plan, flagged, if an input is missing. 2026 so far was replayed and
-  scored once on 10 November (above). Next, GitHub runs it each evening for four weeks, then stops.
+- **Run it every day: running since 19 November, until 18 December.** Each evening at 18:05,
+  when tomorrow's wind and solar forecast is on ENTSO-E (see *Limits*), GitHub runs `just tomorrow`'s
+  code: it pays the days whose prices have cleared, then forecasts and plans tomorrow, and commits the
+  rows. It sends the average of the three forecasts, without price limits, because that earned the most
+  on every reading; the simple rule's plan, flagged, if an input is missing. ENTSO-E has no price for
+  21 November, so five evenings fell back and one (the 28th) wrote no plan at all.
 - **Rerun from scratch.** Regenerate these numbers from a fresh copy with freshly pulled data. ENTSO-E
   revises old data, so small differences are possible.
-- **Watch for drift.** Flag when forecasts or ranges start missing more than usual.
+- **Watch for drift.** Flag when forecasts or ranges start missing more than usual. Each evening
+  now reads the last 28 days against two lines set on 2023; the first reading, on 30 November, flagged
+  the price range as too narrow.
 - **A web page.** Done 2 November: <https://battery-storage-backtest-aqevrymuvf2pb9jrjpmxc9.streamlit.app/>. Next it gains tomorrow's forecast and the daily
   record.
 
