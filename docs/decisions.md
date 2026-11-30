@@ -1143,3 +1143,22 @@ fast parser misreads, and the file is read with `float_precision="round_trip"`. 
 each failed a test (eight in the code, three in the committed file: the edges swapped, the last day
 missing, an hour blank); the fast parser only after the test was fixed. **Contracts:** none touched;
 nothing is refitted or scored, and no held-back year is read.
+
+### Found 28 November: the simple rule had no prices either, and the evening crashed (stage 5, step 8)
+
+**The 28th was never planned.** On the evening of the 27th the models stopped, as expected: their 7-day
+lag reaches 21 November, which ENTSO-E has no price for. The evening then fell back to the simple
+rule, and that was empty too. The 28th was a Saturday, and on Saturday the field's rule takes last
+week's price: the same 21st. `data.from_slots` refused 24 hours without a price (`ValueError: 24 hours
+have no slot value, first 2026-11-27 23:00 UTC`), the job failed after 76 seconds, and no plan was
+written, not even the simple rule's. The evening had already paid the 27th, which the job committed.
+Found by the morning check (issue #1, PROBLEM); the cause read from its log, the code and the weekday,
+not rerun here (the local cache stops on 6 November). `tomorrow.py`'s "old prices only: always made" is
+true only while no old price day is missing.
+
+**Decided with the user: the code stays frozen until the trial ends, and the fault is recorded.** The
+28th earns nothing, as an idle battery would; it is left out of the trial's totals like the unpaid
+21st. It can only recur if ENTSO-E loses another day before 18 December: a missing day breaks the
+simple rule on the day after it (Tuesday to Friday) or a week after it (Saturday to Monday). Rejected:
+writing an idle, flagged day when the simple rule is empty too, now (a change to frozen code during
+the trial, for a fault that needs a second gap to return). The fix is for after the trial.
