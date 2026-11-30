@@ -1,6 +1,7 @@
 """The drift checks (stage 5, step 9): is the trial still forecasting as 2023 did?
 
-Run:  just drift match        (does the trial's code rebuild 2023's stored forecasts and band?)
+Run:  just drift              (tonight's reading: the last 28 days with rows, flagged or not)
+      just drift match        (does the trial's code rebuild 2023's stored forecasts and band?)
       just drift thresholds   (the two alarm lines, regenerated from 2023's stored runs)
       just drift export       (the 2026 replay's hours, copied once into a committed file)
 
@@ -29,6 +30,7 @@ from scripts import backtest as B
 from scripts import tomorrow as T
 from scripts.train import git_commit
 from src import config as cfg
+from src import data
 from src import models as M
 from src import tracking as TR
 
@@ -266,11 +268,66 @@ def export(path=cfg.REPLAY_TABLE) -> int:
     return 0 if same else 1
 
 
+# ── The reading: the replay, then the trial ───────────────────────────────────
+# Each evening, after the rows are committed, the last 28 days that have rows are
+# read against the two lines.  The replay comes first, so the trial reads from its
+# first evening; nothing in between needs skipping, since neither has rows for
+# 1-18 November.  The trial's rows are on real hours, so they go onto the grid the
+# lines were set on.  A day counts only whole: a simple-rule day has no average and
+# no band, an unpaid day no price.  A flag prints a GitHub warning, readable without
+# a login; the step still succeeds, because a flag is a message.
+
+NEEDED = ("actual", "average", "naive", "p10", "p90")      # what `readings` reads
+TRIAL_COLUMNS = {"price": "actual", "forecast:average": "average",
+                 "forecast:naive (field)": "naive", "p10": "p10", "p90": "p90"}
+
+
+def trial_hours(daily: pd.DataFrame) -> pd.DataFrame:
+    """The trial's record on the 24-slot grid, in the reading's columns."""
+    return data.to_slots(daily[list(TRIAL_COLUMNS)].rename(columns=TRIAL_COLUMNS))
+
+
+def complete_days(hourly: pd.DataFrame) -> pd.DataFrame:
+    """Only the days whose every slot has every column."""
+    whole = hourly.notna().all(axis=1).groupby(hourly.index.normalize()).transform("all")
+    return hourly[whole]
+
+
+def recent(replay: pd.DataFrame, daily: pd.DataFrame) -> pd.DataFrame:
+    """The replay's slots, then the trial's, whole days only; a slot in both is refused."""
+    replayed = replay.rename(columns={"naive (field)": "naive"})[list(NEEDED)]
+    both = pd.concat([replayed, trial_hours(daily)], verify_integrity=True)   # raises on overlap
+    return complete_days(both)
+
+
+def read_now(replay_path=cfg.REPLAY_TABLE, daily_path=cfg.DAILY) -> int:
+    hourly = recent(read_replay(replay_path), T.read(daily_path))
+    read = readings(hourly)
+    if read.empty:
+        print(f"Fewer than {WINDOW} days with rows: no reading.")
+        return 0
+    last, days = read.iloc[-1], hourly.index.normalize().unique()[-WINDOW:]
+    from_trial = int((days > pd.Timestamp(cfg.REPLAY_END)).sum())
+    print(f"Drift reading to {days[-1]:%Y-%m-%d}: {WINDOW} days with rows from {days[0]:%Y-%m-%d}, "
+          f"{WINDOW - from_trial} replayed, {from_trial} from the trial")
+    flagged = flags(read.tail(1), THRESHOLDS).iloc[0]
+    lines = {"coverage": ("below", THRESHOLDS["coverage_below"]), "rmae": ("above", THRESHOLDS["rmae_above"])}
+    for name, (side, line) in lines.items():
+        print(f"  {name:<9} {last[name]:.4f}   flags {side} {line:.4f}   {'FLAGGED' if flagged[name] else 'ok'}")
+    for name in flagged[flagged].index:
+        side, line = lines[name]
+        print(f"::warning title=Drift::{name} {last[name]:.4f} is {side} its line {line:.4f} "
+              f"over the {WINDOW} days to {days[-1]:%Y-%m-%d}")
+    print("Flagged." if flagged.any() else "Not flagged.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="The drift checks.")
-    parser.add_argument("what", choices=["match", "thresholds", "export"])
+    parser.add_argument("what", nargs="?", default="read",
+                        choices=["read", "match", "thresholds", "export"])
     what = parser.parse_args(argv).what
-    return {"match": match, "thresholds": show_thresholds, "export": export}[what]()
+    return {"read": read_now, "match": match, "thresholds": show_thresholds, "export": export}[what]()
 
 
 if __name__ == "__main__":

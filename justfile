@@ -109,7 +109,9 @@ final-score what="points":
 tomorrow *flags:
     {{py}} -m scripts.tomorrow {{flags}}
 
-# Stage 5's drift checks. Offline. `just drift match` rebuilds all of 2023 with the trial's
+# Stage 5's drift checks. Offline. `just drift` reads the last 28 days with rows (the 2026
+# replay, then the trial's record) against the two alarm lines: flagged or not, in seconds.
+# `just drift match` rebuilds all of 2023 with the trial's
 # own models and compares it with the runs `just train daily` stored, then the trial's band on
 # the 1st of each month with stage 3's range: the thresholds are set on those, so they must
 # agree to the cent. About 2¼ hours, most of it the twelve bands (run it in a terminal).
@@ -117,7 +119,7 @@ tomorrow *flags:
 # and fails if they differ from the numbers committed in scripts/drift.py.
 # `just drift export` copies the 2026 replay's hours (price, five forecasts, p10, p90) from
 # MLflow into reports/replay_2026.csv, once; with the file there, it compares instead.
-drift what:
+drift what="read":
     {{py}} -m scripts.drift {{what}}
 
 # The web page's data: every hour of 2023-25 with its forecasts, range, plans and

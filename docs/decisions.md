@@ -1162,3 +1162,27 @@ true only while no old price day is missing.
 simple rule on the day after it (Tuesday to Friday) or a week after it (Saturday to Monday). Rejected:
 writing an idle, flagged day when the simple rule is empty too, now (a change to frozen code during
 the trial, for a fault that needs a second gap to return). The fix is for after the trial.
+
+### Built 30 November: the evening's drift reading (stage 5, step 9, fourth piece)
+
+**`just drift` reads the last 28 days with rows against 2023's two lines, and the evening runs it
+after its commit.** The replay's hours come first (`reports/replay_2026.csv`), then the trial's record
+put onto the 24-slot grid by `data.to_slots`, so the trial reads from its first evening; neither has
+rows for 1–18 November, so nothing needs skipping. A day counts only whole: price, average, the field's
+rule, p10 and p90 in every slot. That leaves out the simple-rule days (22–24 November), the unpaid
+21st, the missing 28th and any day not yet paid. A slot in both sources is refused. In `trial.yml` the
+step runs after the commit and never fails the job: a flag is a message, and a fault here must not
+cost an evening. A flag also prints a GitHub warning, which anyone can read on the run without a
+login. Decided with the user as proposed; rejected: committing each reading to a `drift.csv` as well
+(a second file the bot writes every night, which nothing reads yet). 29 tests in
+`tests/test_drift.py`; ten planted bugs each failed one (the trial's hours left on UTC days, its band's
+edges swapped, LEAR read as the average, half a day kept, rows dropped instead of days, an overlap
+allowed, a flag failing the step, a warning without a flag, the first reading taken for the last, the
+coverage line on the wrong side). Three of them were expected to pass the first tests, which were
+tightened before planting.
+
+**The first reading flags coverage: 0.6488 against 0.7098** (28 days to 29 November: 23 replayed from
+9 October, 5 from the trial; rMAE 0.4514, under its line of 0.6443). Reported as it came out, nothing
+tuned. Most of the window is the replay's October, whose own coverage was 0.692, with bands about 60–90 €/MWh
+wide while prices ran at 150–300 €/MWh. That looks like the narrow band of dear months, the one drift
+already known; not yet measured against 2023's widths. Piece 3 reads 2024–25 and 2026 whole.

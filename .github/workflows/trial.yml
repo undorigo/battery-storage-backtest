@@ -5,6 +5,7 @@
 # cleared, forecasts tomorrow and writes it to reports/daily.csv, trying again
 # hourly until 22:00 if ENTSO-E is not ready.  This job then commits the rows to
 # main, so git's own timestamp shows each plan existed before its day began.
+# Last, the drift reading (step 9) says whether the last 28 days are flagged.
 # The end date and the evening window live in trial.py: a start outside
 # 18:00-19:59 Berlin, or after 18 December, does nothing.
 # ─────────────────────────────────────────────────────────────────────────────
@@ -89,3 +90,16 @@ jobs:
                      -m "Written by the trial's workflow: the days paid and tomorrow's plan, before tomorrow begins."
           git pull --rebase
           git push
+
+      # ── The drift reading ───────────────────────────────────────────────────
+      # The last 28 days with rows, the replay's then the trial's, read against
+      # 2023's two lines (scripts/drift.py).  After the commit, so it can neither
+      # delay nor block the rows; it never fails the job, because a flag is a
+      # message and a fault here must not cost an evening.  A flag shows as a
+      # warning on the run, which GitHub lets anyone read without a login.
+      - name: Drift reading
+        if: success() || failure()
+        continue-on-error: true
+        env:
+          MLFLOW_DISABLE_AGENT_HINT: "1"   # MLflow's note to coding agents, not wanted in the log
+        run: python -m scripts.drift

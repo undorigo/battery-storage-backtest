@@ -271,3 +271,78 @@ def test_the_committed_replay_holds_every_hour_of_its_ten_months():
     assert list(got.index) == list(expected)
     assert not got.isna().any().any()
     assert (got.p10 <= got.p90).all()                        # the edges not swapped
+
+
+# ── The reading: the replay, then the trial ───────────────────────────────────
+# The trial's rows are on real hours in UTC, the replay's on the Berlin grid, so
+# the trial's go through `data.to_slots` first.  A day counts only with all five
+# columns: a simple-rule day has no average or band, an unpaid day no price.
+
+def _trial(days: list[str], **values) -> pd.DataFrame:
+    """`daily.csv` as `tomorrow.read` returns it: real hours in UTC, one Berlin day each."""
+    frames = []
+    for day in days:
+        start = pd.Timestamp(day, tz="Europe/Berlin")
+        hours = pd.date_range(start, periods=24, freq="h").tz_convert("UTC")
+        frames.append(pd.DataFrame({"day": day, "price": 100.0, "forecast:average": 105.0,
+                                    "forecast:naive (field)": 90.0, "p10": 100.0, "p90": 110.0,
+                                    "forecast:LEAR": 1.0, **values}, index=hours))
+    return pd.concat(frames)
+
+
+def _replay(start: str, days: int) -> pd.DataFrame:
+    """`read_replay`: the grid, the five columns the reading needs and two it does not."""
+    idx = pd.date_range(start, periods=24 * days, freq="h")
+    return pd.DataFrame({"actual": 100.0, "LEAR": 1.0, "tree": 2.0, "average": 105.0,
+                         "naive (field)": 90.0, "p10": 100.0, "p90": 110.0}, index=idx)
+
+
+def test_the_trials_hours_land_on_their_berlin_day():
+    got = D.trial_hours(_trial(["2026-11-20"]))             # first hour: 23:00 UTC on the 19th
+    assert len(got) == 24
+    assert set(got.index.normalize()) == {pd.Timestamp("2026-11-20")}
+    assert list(got.columns) == list(D.NEEDED)
+
+
+def test_a_day_missing_any_needed_value_is_left_out():
+    hourly = pd.concat([D.trial_hours(_trial(["2026-11-20"])),
+                        D.trial_hours(_trial(["2026-11-22"], **{"forecast:average": float("nan")})),
+                        D.trial_hours(_trial(["2026-11-25"], price=float("nan")))])
+    hourly.loc[pd.Timestamp("2026-11-20 05:00"), "p10"] = float("nan")   # one hour short: the day goes
+    assert D.complete_days(hourly).empty
+
+
+def test_the_reading_joins_the_replay_and_the_trial():
+    trial = _trial(["2026-11-20"], price=200.0)              # every price above p90
+    hourly = D.recent(_replay("2026-10-05", 27), trial)
+    got = D.readings(hourly)
+    assert list(got.index) == [pd.Timestamp("2026-11-20")]  # 27 replayed days and the trial's first
+    assert got.coverage.iloc[0] == pytest.approx(27 / 28)
+    assert got.rmae.iloc[0] == pytest.approx((27 * 5 + 95) / (27 * 10 + 110))   # the trial's average
+
+
+def test_a_trial_price_inside_its_band_counts_as_inside():
+    trial = _trial(["2026-11-20"], price=105.0, p10=104.0, p90=106.0)
+    got = D.readings(D.recent(_replay("2026-10-05", 27), trial))
+    assert got.coverage.iloc[0] == 1.0
+
+
+def test_a_day_in_both_the_replay_and_the_trial_is_refused():
+    with pytest.raises(ValueError):
+        D.recent(_replay("2026-11-01", 20), _trial(["2026-11-20"]))
+
+
+def test_a_flagged_reading_warns_on_github_and_still_exits_0(monkeypatch, capsys):
+    monkeypatch.setattr(D, "read_replay", lambda *a: _replay("2026-10-04", 28))   # one reading before
+    monkeypatch.setattr(D.T, "read", lambda *a: _trial(["2026-11-20"], price=200.0))
+    monkeypatch.setattr(D, "THRESHOLDS", {"coverage_below": 0.99, "rmae_above": 9.0})
+    assert D.read_now() == 0                                 # a flag is a message, nothing stops
+    out = capsys.readouterr().out
+    assert "::warning" in out and "coverage" in out.split("::warning")[1]
+
+
+def test_an_unflagged_reading_does_not_warn(monkeypatch, capsys):
+    monkeypatch.setattr(D, "read_replay", lambda *a: _replay("2026-10-05", 27))
+    monkeypatch.setattr(D.T, "read", lambda *a: _trial(["2026-11-20"]))
+    assert D.read_now() == 0
+    assert "::warning" not in capsys.readouterr().out
