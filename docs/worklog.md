@@ -4457,7 +4457,9 @@ ran on GitHub for the first time, with the laptop's numbers. The drift reading h
 README said five evenings fell back to the simple rule; it was four.
 Decided the same day: the trial ends on 18 December as planned, and runs on only if decided together.
 The phone pushes never arrived and issue #1 is written under the user's own account, so no warning could
-reach them; `.github/workflows/alarm.yml` now fails, and GitHub emails, when today has no plan.
+reach them; `.github/workflows/alarm.yml` now fails, and GitHub emails, when today has no plan. Tested
+on the 8th, which had none: it failed at 17:12 and the email arrived. So the red mark on `faa3fb8` is the
+alarm working, not a fault.
 
 ---
 
@@ -4482,7 +4484,7 @@ reach them; `.github/workflows/alarm.yml` now fails, and GitHub emails, when tod
 
 1. **Did the evening of 8 December run by itself?** Expected in `reports/daily.csv`: 30 November paid,
    24 rows for 9 December on the average. Look at issue #1 at the start of every session, first thing.
-2. **Did the alarm's email arrive** on 8 December, and does GitHub's timer start the alarm each morning?
+2. **Does GitHub's timer start the alarm each morning?** Its email is proven (8 December, 17:12).
    After 18 December: decide together whether the daily run continues; nothing runs on by itself.
 3. **Drift checks, the last piece:** one reading on 2024–25 and 2026, reported as it comes out, nothing
    tuned after. Proposed: 2024–25 from the stored MLflow runs, already on the grid the lines were set on.
