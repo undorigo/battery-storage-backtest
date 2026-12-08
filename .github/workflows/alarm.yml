@@ -1,0 +1,49 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# The trial's alarm (decided 8 December 2026): fail when today has no plan.
+#
+# GitHub emails a person when a run fails, but not when a run never starts: from
+# 30 November to 7 December nothing started the trial and no warning arrived.  So
+# this job looks for today's rows in reports/daily.csv and fails if there are none.
+# It needs nothing from Claude's cloud, which is what broke.
+# ─────────────────────────────────────────────────────────────────────────────
+
+name: alarm
+
+on:
+  # Today's rows are written the evening before, so the answer is right at any hour
+  # and a late start does no harm.  GitHub's timer runs hours late or not at all,
+  # hence three tries; a bad day can send three emails.
+  schedule:
+    - cron: "17 4 * * *"           # UTC: 05:17 in Berlin
+    - cron: "47 6 * * *"
+    - cron: "17 9 * * *"
+  push:
+    paths: [.github/workflows/alarm.yml]   # a change to the alarm tests it at once
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  today:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main                # the newest rows
+
+      - name: Does today have a plan?
+        shell: bash
+        run: |
+          day=$(TZ=Europe/Berlin date +%F)
+          if [[ "$day" > "2026-12-18" ]]; then   # the last day forecast, LAST_DAY in trial.py
+            echo "The trial ended with 18 December 2026: nothing to check."
+            exit 0
+          fi
+          rows=$(awk -F, -v day="$day" '$2 == day' reports/daily.csv | wc -l)
+          if [ "$rows" -eq 0 ]; then
+            echo "::error title=No plan for $day::Last evening wrote nothing. Start tonight's run by hand between 18:00 and 19:59 Berlin: Actions, trial, Run workflow."
+            exit 1
+          fi
+          echo "$day has its plan: $rows rows."

@@ -4455,6 +4455,9 @@ The routine now starts the job with `gh`; the test at 16:52 was accepted and suc
 ran on GitHub for the first time, with the laptop's numbers. The drift reading has not moved since the
 30th, because no new day was written. Plan page refreshed; the 10 December close dropped. Corrected: the
 README said five evenings fell back to the simple rule; it was four.
+Decided the same day: the trial ends on 18 December as planned, and runs on only if decided together.
+The phone pushes never arrived and issue #1 is written under the user's own account, so no warning could
+reach them; `.github/workflows/alarm.yml` now fails, and GitHub emails, when today has no plan.
 
 ---
 
@@ -4479,8 +4482,8 @@ README said five evenings fell back to the simple rule; it was four.
 
 1. **Did the evening of 8 December run by itself?** Expected in `reports/daily.csv`: 30 November paid,
    24 rows for 9 December on the average. Look at issue #1 at the start of every session, first thing.
-2. **Two open decisions about the trial:** move the end date for the eight lost evenings, or keep
-   18 December; and whether the starter needs a backup and an alarm that reaches a person.
+2. **Did the alarm's email arrive** on 8 December, and does GitHub's timer start the alarm each morning?
+   After 18 December: decide together whether the daily run continues; nothing runs on by itself.
 3. **Drift checks, the last piece:** one reading on 2024–25 and 2026, reported as it comes out, nothing
    tuned after. Proposed: 2024–25 from the stored MLflow runs, already on the grid the lines were set on.
    Then the milestone refresh (step 9 built and measured).

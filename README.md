@@ -264,7 +264,8 @@ reading. The order:
    from 1, 2, 3 and 7 days back. Every evening committed before midnight, and every paid price
    matches ENTSO-E's. **Eight evenings lost, 30 November to 7 December:** the routine's tool for
    starting the job was retired, and nobody read the morning check's warnings. Repaired and tested on
-   8 December; the lost days stay empty. The drift checks, the page's second version and the rerun are built while it
+   8 December; the lost days stay empty, and a day without a plan now fails a check on GitHub, which
+   sends an email. The drift checks, the page's second version and the rerun are built while it
    runs, with the forecasting code frozen.
 5. **Drift checks**, beside the trial: a flag when, over 28 days, too few prices land inside the 80 % range, or the
    error drifts above its usual margin over the simple rule. Thresholds set on 2023 alone. They read the trial's

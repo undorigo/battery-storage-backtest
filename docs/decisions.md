@@ -1210,5 +1210,20 @@ the button by hand until 18 December; ending the trial here.
 
 **What the trial can still show.** Of its 29 delivery days (20 November to 18 December), six were planned
 on the average and four on the simple rule, nine have no plan (28 November, 1 to 8 December), and ten are
-to come. Lost days are not filled in afterwards: a plan written after its day proves nothing. Open:
-whether to move the end date, and whether the starter needs a backup.
+to come. Lost days are not filled in afterwards: a plan written after its day proves nothing.
+
+### Decided 8 December: the trial ends on 18 December, and a missing plan sends an email (stage 5, step 8)
+
+**The end date stays.** The lost evenings belong in the record. Running on after 18 December is possible,
+but only after deciding it together. Rejected: eight more evenings, which run over Christmas and change
+frozen code.
+
+**A failure must reach a person, and neither channel could.** The routines' phone pushes never arrived.
+The morning check posts to issue #1 under the user's own account, and by default GitHub does not email
+people about their own posts. What GitHub does email is a failed run, but a run that never starts cannot
+fail. So `.github/workflows/alarm.yml` looks for today's rows in `reports/daily.csv` three times each
+morning and fails when there are none, until 18 December. A late start does no harm, since today's rows
+are written the evening before. It runs on GitHub alone, so it does not depend on Claude's cloud, which is
+what broke. It sees only a missing plan: a fallback day or a wrong number is still the morning check's to
+report. Rejected: the morning check starting a failing run (silent when Claude's cloud is down); both
+together (two parts to maintain for ten days).
