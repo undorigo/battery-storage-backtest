@@ -4435,16 +4435,35 @@ edge, days whose ratios differ). Trial: the 25th paid on the average (56.67 € 
 ceiling 63.86 €), the 26th written on the average; the 20th now paid. Not a milestone yet: step 9 has
 three pieces left.
 
+### 28–30 November 2026
+
+**Drift checks, the replay exported and the evening's reading built.** `just drift export` copied the
+2026 replay's hours into `reports/replay_2026.csv` (28 November); `just drift` reads the last 28 whole
+days against the two lines, and `trial.yml` runs it after the evening's commit (30 November). The first
+reading flags coverage, 0.6488 against 0.7098; rMAE 0.4514 is under its line. pandas' fast CSV parser is
+off in a float's last digit, found because the real file did not read back exactly. The evening of the
+27th crashed: on a Saturday the simple rule reads last week's price, the missing 21st. The code stays
+frozen; the fix waits for the trial's end. README opening brought up to date. Streamlit's free host puts
+the page to sleep after 12 hours without visitors, now said beside the link. 409 tests.
+
+### 8 December 2026
+
+**The trial had not run since 29 November; found, repaired, tested.** The routine that starts the job at
+18:05 lost its GitHub tool when it was retired around the 30th. Eight evenings were never started, so
+1 to 8 December have no forecast. The morning check wrote PROBLEM all eight mornings and nobody read it.
+The routine now starts the job with `gh`; the test at 16:52 was accepted and succeeded, and the drift step
+ran on GitHub for the first time, with the laptop's numbers. The drift reading has not moved since the
+30th, because no new day was written. Plan page refreshed; the 10 December close dropped. Corrected: the
+README said five evenings fell back to the simple rule; it was four.
+
 ---
 
 ### Next — next session
 
-**Stage 5: the trial runs (step 8, since 19 November), the drift checks are half built (step 9).** A
-Claude routine starts `.github/workflows/trial.yml` at 18:05 Berlin; a second checks each morning and
-writes issue #1. The 19th, 25th and 26th on the average, the 20th to 24th on the simple rule (ENTSO-E
-has no price for 21 November). Expected: the 27th on the models, the 28th falls back once (its 7-day
-lag), then clear. End 18 December. Headline unchanged: strict bids on LEAR **90.1 %**. Main at this
-entry's commit, 397 green.
+**Stage 5: the trial was restarted on 8 December (step 8); the drift checks need one last reading (step
+9).** By delivery day: 20, 25, 26, 27, 29 and 30 November on the average; 21 to 24 on the simple rule;
+28 November and 1 to 8 December without a plan. End 18 December. Headline unchanged: strict bids on LEAR
+**90.1 %**. 409 green.
 
 #### Recap questions
 
@@ -4458,22 +4477,19 @@ entry's commit, 397 green.
 
 #### Then, in order
 
-1. **Read issue #1** (on github.com: `gh` is not installed here): the 27th on the average, the 28th
-   falling back as expected? A real PROBLEM gets its own issue.
-2. **Drift checks, the three pieces left**, test-first, never committed while an evening runs
-   (18:05 until its commit, up to about 23:00):
-   - the 2026 replay's hourly table (actual, five forecasts, band; the local `replay` MLflow run)
-     exported once into a committed file, so GitHub reads it too;
-   - the reading itself: the last 28 days with rows (replay and trial, 1–18 November skipped),
-     flagged or not, as `just drift` and as one step after the evening in `trial.yml`;
-     `trial.py` and the forecasting code stay frozen;
-   - one reading on 2024–25 and 2026, reported as it comes out, nothing tuned after: coverage should
-     flag 2024's dearest months, when QRA's bands ran narrow.
+1. **Did the evening of 8 December run by itself?** Expected in `reports/daily.csv`: 30 November paid,
+   24 rows for 9 December on the average. Look at issue #1 at the start of every session, first thing.
+2. **Two open decisions about the trial:** move the end date for the eight lost evenings, or keep
+   18 December; and whether the starter needs a backup and an alarm that reaches a person.
+3. **Drift checks, the last piece:** one reading on 2024–25 and 2026, reported as it comes out, nothing
+   tuned after. Proposed: 2024–25 from the stored MLflow runs, already on the grid the lines were set on.
    Then the milestone refresh (step 9 built and measured).
-3. Then the page's second version; then the rerun, on which stage 5 closes (~10 December). The job
-   commits to `main` every evening: pull before pushing.
-4. Bump the actions to their Node 24 versions when GitHub stops forcing them (a warning on every run).
-5. Noted, not tasks: `scripts/tomorrow.py`'s "in practice only LEAR can stop" is stale (a missing
+4. Then the page's second version; then the rerun, on which stage 5 closes. Never commit while an evening
+   runs (18:05 until its commit, up to about 23:00); pull before pushing.
+5. After the trial: the simple rule with no prices writes an idle, flagged day instead of crashing.
+6. Test whether a plain request wakes the sleeping Streamlit page, before building any keep-awake job.
+7. Bump the actions to their Node 24 versions (a warning on every run).
+8. Noted, not tasks: `scripts/tomorrow.py`'s "in practice only LEAR can stop" is stale (a missing
    price day stops the tree and the line too); the 11 minutes outside the replay's own clock (sleep,
    probably); ENTSO-E rewrote one day-ahead load forecast after its auction (6 November); Amprion's,
    TransnetBW's and the solar forecasts' making time, not read; one control area from 50Hertz's CSV

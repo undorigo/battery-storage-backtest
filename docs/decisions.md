@@ -1186,3 +1186,29 @@ tightened before planting.
 tuned. Most of the window is the replay's October, whose own coverage was 0.692, with bands about 60–90 €/MWh
 wide while prices ran at 150–300 €/MWh. That looks like the narrow band of dear months, the one drift
 already known; not yet measured against 2023's widths. Piece 3 reads 2024–25 and 2026 whole.
+
+### Found 8 December: eight evenings never started, because the starter's tool was retired (stage 5, step 8)
+
+**No evening ran from 30 November to 7 December, so 1 to 8 December were never forecast.** The job and
+the forecasting code were not at fault: nothing started them. The Claude routine that presses "Run
+workflow" at 18:05 used a GitHub tool in Claude's cloud (`mcp__github__actions_run_trigger`). It was
+there on 29 November and gone on the 30th ("the built-in GitHub MCP server is retired", in the
+routine's log). Its text allowed no other way, so it stopped each evening after about 15 seconds. The
+drift step, pushed to `trial.yml` on the 30th, was the first suspect and is cleared: GitHub received no
+start at all, and the step ran cleanly in the test below.
+
+**Why it lasted eight days.** One starter, no backup, and an alarm nobody saw: the routine counted as
+"succeeded" because its session ended normally, and the morning check wrote PROBLEM in issue #1 on all
+eight mornings, 1 to 8 December. The drift reading cannot notice it either: with no new rows it repeats
+its last answer.
+
+**Decided with the user: the routine starts the job with the `gh` command**, which the morning check
+already used to write its issue. That is the one write it may make. Tested at 16:52 on 8 December: run
+`48098919876` was accepted and succeeded, doing nothing, as any start before 18:00 does, and the drift
+step ran on GitHub for the first time, giving the laptop's numbers and its warning. Rejected: pressing
+the button by hand until 18 December; ending the trial here.
+
+**What the trial can still show.** Of its 29 delivery days (20 November to 18 December), six were planned
+on the average and four on the simple rule, nine have no plan (28 November, 1 to 8 December), and ten are
+to come. Lost days are not filled in afterwards: a plan written after its day proves nothing. Open:
+whether to move the end date, and whether the starter needs a backup.

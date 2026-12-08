@@ -19,10 +19,11 @@ Tested on 2024–25, two years kept aside until the end and checked once.
 against the best it could have done. After 12 hours without visitors the free host puts the page to
 sleep: one click on *Yes, get this app back up!* wakes it.
 
-**Running now, for real.** Since 19 November 2026 GitHub forecasts tomorrow every evening and commits
-the plan before the day begins, so git's own timestamp proves it came first ([the record](reports/daily.csv),
-[a check each morning](../../issues/1)). Each evening also reads the last four weeks for drift. Ends
-18 December.
+**On trial, 19 November to 18 December 2026.** Each evening GitHub forecasts tomorrow and commits the
+plan before the day begins, so git's own timestamp shows it came first ([the record](reports/daily.csv),
+[a check each morning](../../issues/1)). It has not run without faults: nine days have no plan, eight of
+them because the job was never started from 30 November to 7 December
+([what happened](docs/decisions.md)).
 
 | 1 MW / 2 MWh battery, per year | Earned | Share of the best possible |
 |---|---|---|
@@ -103,12 +104,13 @@ measured on the 2026 replay; `just tomorrow` does it each evening (below).
 
 ### Next steps
 
-- **Run it every day: running since 19 November, until 18 December.** Each evening at 18:05,
+- **Run it every day: on trial since 19 November, until 18 December.** Each evening at 18:05,
   when tomorrow's wind and solar forecast is on ENTSO-E (see *Limits*), GitHub runs `just tomorrow`'s
   code: it pays the days whose prices have cleared, then forecasts and plans tomorrow, and commits the
   rows. It sends the average of the three forecasts, without price limits, because that earned the most
   on every reading; the simple rule's plan, flagged, if an input is missing. ENTSO-E has no price for
-  21 November, so five evenings fell back and one (the 28th) wrote no plan at all.
+  21 November, so four days ran on the simple rule and the 28th got no plan at all. From 30 November
+  to 7 December the job was never started: the outside tool that started it had been retired.
 - **Rerun from scratch.** Regenerate these numbers from a fresh copy with freshly pulled data. ENTSO-E
   revises old data, so small differences are possible.
 - **Watch for drift.** Flag when forecasts or ranges start missing more than usual. Each evening
@@ -159,7 +161,7 @@ claim traces back to the run that produced it.
 | 2 | Retraining every day; LEAR; public holidays | **error 0.485** *(rMAE)* | **done** 14 Oct 2026 |
 | 3 | A price range around each forecast | **pinball 4.655** | **done** 19 Oct 2026 |
 | 4 | The battery: a plan, bids with price limits, earnings | **90.1 % of the best possible** | **done** 27 Oct 2026 |
-| 5 | A web page, a daily run, drift checks, a rerun from scratch | reproducibility | **under way**: trial running since 19 Nov |
+| 5 | A web page, a daily run, drift checks, a rerun from scratch | reproducibility | **under way**: trial since 19 Nov, eight evenings lost |
 
 **How forecast error is scored.** Our average miss divided by a simple rule's average miss (*rMAE*):
 below 1 beats the rule. Until 15 October the rule was "same hour last week". Since then it is the
@@ -260,14 +262,19 @@ reading. The order:
    **The first five evenings:** the 19th planned on the average; the 20th to 23rd sent the simple
    rule's plan, because ENTSO-E has published no price for 21 November and the models need prices
    from 1, 2, 3 and 7 days back. Every evening committed before midnight, and every paid price
-   matches ENTSO-E's. The drift checks, the page's second version and the rerun are built while it
+   matches ENTSO-E's. **Eight evenings lost, 30 November to 7 December:** the routine's tool for
+   starting the job was retired, and nobody read the morning check's warnings. Repaired and tested on
+   8 December; the lost days stay empty. The drift checks, the page's second version and the rerun are built while it
    runs, with the forecasting code frozen.
 5. **Drift checks**, beside the trial: a flag when, over 28 days, too few prices land inside the 80 % range, or the
    error drifts above its usual margin over the simple rule. Thresholds set on 2023 alone. They read the trial's
-   rows and live in their own file, so the frozen code stays frozen.
+   rows and live in their own file, so the frozen code stays frozen. **Reading since 30 November** (`just
+   drift`, and after each evening on GitHub): the first reading flags the range as too narrow, 65 % of
+   prices inside against an alarm line of 71 %, mostly on replayed October days. Left: one reading on
+   2024–25 and 2026.
 6. **A rerun from scratch**, a fresh copy with freshly pulled data, and a command that says how far
    each number moved. That distance is stage 5's headline (*reproducibility*).
-   Stage 5 closes on this number, around 10 December (decided 12 November, re-estimated 24 November).
+   Stage 5 closes on this number (decided 12 November).
 
 Nothing runs in between: the page sleeps without visitors, the trial has an end date. The full
 record, with what was rejected, is in [docs/decisions.md](docs/decisions.md).
@@ -292,7 +299,8 @@ the rerun's result. On 16 November the schedule moved ahead of the drift checks 
 record does not depend on someone being at the laptop. The trial started on 19 November, three
 evenings late, after GitHub's own timer missed them. On 24 November the close moved to about
 10 December: the drift checks, the page's second version and the rerun remain, and nothing is
-committed while an evening runs.
+committed while an evening runs. On 8 December that date was dropped: the drift checks' last
+reading, the page's second version and the rerun remain, about four working days.
 
 | Stage | Estimate | Ends around |
 |---|---|---|
@@ -300,7 +308,7 @@ committed while an evening runs.
 | 3 | done | 19 October 2026 |
 | 4 | done | 27 October 2026 |
 | 4½ | revenue check, summary, README: done 30 Oct | — |
-| 5 | re-estimated 24 Nov: trial running since 19 Nov; drift checks, page v2 and rerun beside it | around 10 December 2026; trial to 18 December |
+| 5 | 8 Dec: one drift reading, page v2 and the rerun left | about four working days; trial to 18 December |
 
 ## Market, split and battery
 
