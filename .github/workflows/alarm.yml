@@ -4,7 +4,8 @@
 # GitHub emails a person when a run fails, but not when a run never starts: from
 # 30 November to 7 December nothing started the trial and no warning arrived.  So
 # this job looks for today's rows in reports/daily.csv and fails if there are none.
-# It needs nothing from Claude's cloud, which is what broke.
+# Claude's morning check presses "Run workflow" on it at 08:00 Berlin (decided
+# 9 December): GitHub's own timer below started none of its three tries that day.
 # ─────────────────────────────────────────────────────────────────────────────
 
 name: alarm
@@ -12,7 +13,7 @@ name: alarm
 on:
   # Today's rows are written the evening before, so the answer is right at any hour
   # and a late start does no harm.  GitHub's timer runs hours late or not at all,
-  # hence three tries; a bad day can send three emails.
+  # so these three tries are only a fallback for the morning check's start.
   schedule:
     - cron: "17 4 * * *"           # UTC: 05:17 in Berlin
     - cron: "47 6 * * *"

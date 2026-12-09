@@ -1227,3 +1227,21 @@ are written the evening before. It runs on GitHub alone, so it does not depend o
 what broke. It sees only a missing plan: a fallback day or a wrong number is still the morning check's to
 report. Rejected: the morning check starting a failing run (silent when Claude's cloud is down); both
 together (two parts to maintain for ten days).
+
+### Found 9 December: GitHub's timer started no alarm, so the morning check starts it (stage 5, step 8)
+
+**None of the three morning tries ran.** On 9 December no alarm run appeared at 05:17, 07:47 or 10:17
+Berlin, and none had come by 14:30. The alarm has never once run on its own timer. It is the same timer
+that started the trial 6 to 7 hours late, or not at all, on 16–19 November. That day had its plan, so
+nothing was missed, but a missing plan would again have stayed silent.
+
+**Decided with the user: the morning check starts the alarm**, first thing at 07:00 UTC, with one `gh`
+call (`actions/workflows/alarm.yml/dispatches`), the way the evening routine has started the trial since
+8 December. GitHub then reads today's rows and emails if there are none. The three timers stay as a
+fallback. This is the alternative rejected on 8 December. It is taken now because the reason for
+rejecting it, staying independent of Claude's cloud, did not hold: here GitHub's timer is the less
+reliable of the two. Still uncovered: a morning when Claude's cloud is down and GitHub's timer skips as
+well. Tested at 14:38: the routine started run 48314464927, which ended green (9 December has its plan),
+and it wrote nothing to issue #1, whose comment for the day already existed. Rejected: waiting another
+morning (this timer has never been on time in this repository); dropping the alarm (the morning comment
+reaches nobody).
