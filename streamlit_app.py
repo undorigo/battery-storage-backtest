@@ -1,13 +1,15 @@
 """The web page: what a day-ahead price forecast is worth to a battery, in money first.
 
-Reads one committed file, `reports/page.parquet` (`just page-data`), and nothing else,
-so a clean clone and the hosted page show the same numbers the README states.  Nothing
+Reads two committed files and nothing else: `reports/page.parquet` (`just page-data`), so a
+clean clone and the hosted page show the same numbers the README states, and part 4 reads
+`reports/daily.csv`, which the evening run commits.  Nothing
 is fitted, planned or settled here: every euro was computed by the code that produced
 the record, and a test holds the file to it.
 
 The page tells one story in three parts, for a visitor who has not read the README.
 First the money, in euros.  Then what earns it: the order of the hours, not the exact
-price, shown across every day.  Then one day to explore, where that can be seen.
+price, shown across every day.  Then one day to explore, where that can be seen.  A
+fourth part shows the same forecast running for real each evening, and its record.
 Words follow the plain-language rule: the everyday word first, the term in brackets.
 
 Run it with `just page`.
@@ -19,6 +21,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
+from scripts import page_data as PD                     # part 4: what the daily record says
 from src import config as cfg
 
 st.set_page_config(page_title="Battery day-ahead backtest", page_icon="🔋", layout="centered")
@@ -154,18 +157,22 @@ def trades(hours: pd.DataFrame, run: str) -> tuple[set, set]:
     return set(hours.slot[net < -1e-6]), set(hours.slot[net > 1e-6])
 
 
-def battery(hours: pd.DataFrame) -> alt.Chart:
-    """The best plan's hours beside the forecast plan's: up sells, down buys."""
-    plans = hours.melt(id_vars="slot", value_vars=["net:ceiling", "net:average"],
-                       var_name="plan", value_name="mw")
-    plans["plan"] = plans.plan.map(dict(zip(["net:ceiling", "net:average"], PLAN_KINDS)))
+def battery(hours: pd.DataFrame, shown: dict[str, tuple[str, str]] | None = None) -> alt.Chart:
+    """The best plan's hours beside the forecast plan's: up sells, down buys.
+
+    `shown` maps a `net:` column to its name and colour; part 4 passes the plan sent."""
+    shown = shown or {"net:ceiling": (PLAN_KINDS[0], C["soft"]),
+                      "net:average": (PLAN_KINDS[1], C["average"])}
+    kinds = [name for name, _ in shown.values()]
+    plans = hours.melt(id_vars="slot", value_vars=list(shown), var_name="plan", value_name="mw")
+    plans["plan"] = plans.plan.map({column: name for column, (name, _) in shown.items()})
     return alt.Chart(plans).mark_bar(cornerRadius=2).encode(
-        x=hour_axis(hours), xOffset=alt.XOffset("plan:N", sort=PLAN_KINDS),
+        x=hour_axis(hours), xOffset=alt.XOffset("plan:N", sort=kinds),
         y=alt.Y("mw:Q", title="MW · sell ↑ buy ↓", scale=alt.Scale(domain=[-1.1, 1.1]),
                 axis=alt.Axis(**Y_AXIS)),
-        color=alt.Color("plan:N", sort=PLAN_KINDS, title=None,
+        color=alt.Color("plan:N", sort=kinds, title=None,
                         legend=alt.Legend(orient="top", direction="vertical", labelLimit=320),
-                        scale=alt.Scale(domain=PLAN_KINDS, range=[C["soft"], C["average"]])),
+                        scale=alt.Scale(domain=kinds, range=[colour for _, colour in shown.values()])),
         tooltip=[alt.Tooltip("slot:N", title="hour"), alt.Tooltip("plan:N", title=" "),
                  alt.Tooltip("mw:Q", title="MW", format=".2f")]
     ).properties(height=260)
@@ -179,6 +186,8 @@ st.markdown(
     "is dear. In Germany it must fix tomorrow's plan **by noon today**, before tomorrow's "
     "prices are known. So it needs a forecast. We forecast the prices, plan the battery on "
     "the forecast, and pay it at the prices that really happened.")
+st.markdown("The same forecast now also runs for real, every evening: **tomorrow's forecast is "
+            "in [part 4](#daily)**.")
 st.caption("A grid battery that can charge or discharge 1 MW for 2 hours. About a fifth of "
            "the energy is lost between buying and selling, and wear is charged on every use. "
            "Prices: the German day-ahead auction, hour by hour. Money before fees and taxes.")
@@ -511,6 +520,135 @@ st.markdown("**The battery's hours.** Bars above the line: the battery sells. Be
 st.altair_chart(battery(one), width="stretch")
 
 
+# ── Part 4: running it every day ──────────────────────────────────────────────
+# The page forecasts nothing here either: it shows what the evening run committed to
+# `reports/daily.csv`, read fresh on every visit because the file changes each evening.
+# The takeaway first, then the note on free data the user asked to sit above the chart,
+# then one day, never an empty chart: tomorrow if planned, else the newest plan, with
+# the reason there is no forecast.  `PD.shown` decides which, so a test can set the clock.
+
+record = PD.read_daily()
+now = PD.berlin_now()
+trial = PD.trial_days(record, now)
+kind, shown_day = PD.shown(record, now)
+
+st.header("4 · Running it every day", anchor="daily")
+paid = trial.loc[trial.ceiling.notna()]
+on_rule = (trial.plan == "simple rule").sum()
+no_plan = (trial.plan == "").sum()
+st.markdown(
+    f"**Since {date_text(trial.index.min())} the forecast runs for real, each evening for the next "
+    f"day.** On the {len(paid)} days paid so far, the plans sent earned {eur(paid.earned.sum())} of a "
+    f"possible {eur(paid.ceiling.sum())} ({paid.earned.sum() / paid.ceiling.sum():.0%}). "
+    f"{on_rule} days ran on a simple rule because data was missing, and {no_plan} had no plan at "
+    f"all. The record below says why.")
+
+with st.container(border=True):
+    st.markdown(
+        "This project uses only free data. The free wind and solar forecast for tomorrow appears "
+        "at 18:00, so this forecast is made in the evening, after the noon auction has already set "
+        "tomorrow's prices. A real trader buys weather and generation forecasts and bids before "
+        "noon. This page tests the forecasting method, not a trading desk.")
+
+
+def day_name(day: pd.Timestamp) -> str:
+    return f"{day.strftime('%A')} {day.day} {day.strftime('%B')}"    # "Wednesday 9 December"
+
+
+def trial_hours(day: pd.Timestamp) -> pd.DataFrame:
+    """One trial day's rows on the Berlin clock; a repeated 02:00 gets a mark, as above."""
+    hours = record.loc[pd.to_datetime(record.day) == day].copy()
+    clock = hours.hour.dt.tz_convert(cfg.TZ_MARKET).dt.strftime("%H:%M")
+    hours["slot"] = clock.where(~clock.duplicated(), clock + "′")
+    return hours
+
+
+if shown_day is None:
+    st.markdown("No plan in the record yet.")
+else:
+    today = now.normalize()
+    which = (f"today's plan, {day_name(shown_day)}" if shown_day == today
+             else f"the newest plan, for {day_name(shown_day)}")
+    plan_on = trial.plan.get(shown_day, "")
+    rule = (PD.reason(record.why[pd.to_datetime(record.day) == shown_day].iloc[0])
+            if plan_on == "simple rule" else "")             # why that day ran on the rule
+    said = {
+        "forecast": f"**Tomorrow, {day_name(shown_day)}: the forecast.**",
+        "simple rule": f"**Tomorrow, {day_name(shown_day)}, runs on the simple rule.** {rule} "
+                       "So its plan assumes tomorrow's prices repeat yesterday's (last week's "
+                       "for Saturday to Monday).",
+        "later": "**No forecast for tomorrow yet.** It is made this evening from 18:05, once ENTSO-E "
+                 "has published tomorrow's wind and solar forecast, and is usually ready by about "
+                 f"21:30. Shown: {which}.",
+        "running": "**Tomorrow's forecast is being made now.** The evening run started at 18:05 and "
+                   "tries until about 21:30, waiting for ENTSO-E's wind and solar forecast. "
+                   f"Shown: {which}.",
+        "missed": f"**No forecast for tomorrow: the evening run did not finish.** Shown: {which}.",
+        "ended": f"**The trial ended on {date_text(PD.LAST_DAY)}.** There is no forecast after it. "
+                 f"Shown: its last plan, for {day_name(shown_day)}.",
+    }[kind]
+    if kind not in ("forecast", "simple rule") and plan_on == "simple rule":
+        said += f" That day ran on the simple rule: {rule}"
+    st.markdown(said)
+
+    hours = trial_hours(shown_day)
+    known = hours.price.notna().all()                            # paid: the real price is in
+    lines = ({"forecast:average": ("Three forecasts averaged", C["average"]),
+              "forecast:LEAR": ("Our forecast", C["lear"])} if plan_on == "average"
+             else {"forecast:naive (field)": ("Simple rule (yesterday's prices)", C["muted"])})
+    if known:
+        lines = {"price": ("Real price", C["ink"]), **lines}
+    names = [name for name, _ in lines.values()]
+    curves = hours.melt(id_vars="slot", value_vars=list(lines), var_name="what", value_name="eur")
+    curves["what"] = curves.what.map({column: name for column, (name, _) in lines.items()})
+    x4 = hour_axis(hours)
+    drawn = [alt.Chart(curves).mark_line(point=alt.OverlayMarkDef(size=20)).encode(
+        x=x4, y=alt.Y("eur:Q", title="€ per MWh", axis=alt.Axis(**Y_AXIS)),
+        color=alt.Color("what:N", sort=names, title=None,
+                        legend=alt.Legend(orient="top", labelLimit=320),   # names stay whole
+                        scale=alt.Scale(domain=names, range=[c for _, c in lines.values()])),
+        tooltip=[alt.Tooltip("slot:N", title="hour"), alt.Tooltip("what:N", title=" "),
+                 alt.Tooltip("eur:Q", title="€ per MWh", format=".1f")])]
+    if plan_on == "average":
+        drawn.insert(0, alt.Chart(hours).mark_area(opacity=0.18, color=C["lear"]).encode(
+            x=x4, y=alt.Y("p10:Q", title="€ per MWh", axis=alt.Axis(**Y_AXIS)), y2="p90:Q",
+            tooltip=[alt.Tooltip("slot:N", title="hour"),
+                     alt.Tooltip("p10:Q", title="range from", format=".1f"),
+                     alt.Tooltip("p90:Q", title="to", format=".1f")]))
+    st.markdown("**Prices.**" + (" Shaded: the range our forecast expects 8 prices in 10 to fall in."
+                                 if plan_on == "average" else ""))
+    st.altair_chart(alt.layer(*drawn).properties(height=320), width="stretch")
+
+    sent = PD.SENT.get(plan_on, "average")
+    bars = {f"net:{sent}": ("Plan sent", C["average"] if plan_on == "average" else C["muted"])}
+    if known:
+        bars = {"net:ceiling": (PLAN_KINDS[0], C["soft"]), **bars}
+    st.markdown("**The battery's plan.** Bars above the line: the battery sells. Below: it buys."
+                + (" Beside it, the best plan with the prices known." if known else ""))
+    st.altair_chart(battery(hours, bars), width="stretch")
+    if known and shown_day in paid.index:
+        st.caption(f"Paid at the real prices: the plan sent earned {eur(paid.earned[shown_day])} of "
+                   f"a possible {eur(paid.ceiling[shown_day])}.")
+
+# The record: newest first, every day of the trial up to today, a plain note where a
+# day ran on the rule, had no plan, or is not paid.
+
+st.subheader("The record, day by day")
+listed = trial.iloc[::-1]
+PLAN_NAMES = {"average": "Three forecasts averaged", "simple rule": "Simple rule", "": "No plan"}
+st.table(pd.DataFrame({                                         # static, so every note wraps whole
+    "Day": [f"{d.strftime('%a')} {d.day} {d.strftime('%b')}" for d in listed.index],
+    "Plan made on": listed.plan.map(PLAN_NAMES),
+    "Earned": [eur(v) if pd.notna(v) else "" for v in listed.earned],
+    "Maximum": [eur(v) if pd.notna(v) else "" for v in listed.ceiling],
+    "Note": listed.note}).set_index("Day"))
+st.caption("Earned: what the plan sent earned at the real prices. Maximum: what the best plan "
+           "would have earned with every price known in advance. On a day whose prices barely "
+           "move, the maximum is 0 €: no trade pays for the energy lost in the battery. The run "
+           "stops after "
+           f"{date_text(PD.LAST_DAY)}, the end of the four-week trial.")
+
+
 # ── Close: limits, and what could come next ───────────────────────────────────
 # Text, not charts: no market but this one was tested, and published figures for
 # the others differ in method, units and years, so a chart would lend them a
@@ -534,8 +672,9 @@ st.markdown(
     "forecast at about 18:00, after the auction has closed. The grid operators make it in the "
     "morning, and traders buy one like it before noon; whether as accurate is not checked.\n"
     "- **Money before costs.** Before grid fees, taxes and the price of the battery.\n"
-    "- **A replay.** Every forecast here was made as if at noon the day before, but it was "
-    "computed later. A daily live run is being built next.\n\n"
+    "- **A replay, and a few weeks for real.** Every forecast in parts 1 to 3 was made as if at "
+    "noon the day before, but computed later. Part 4 runs for real, but a few weeks are too few "
+    "to compare with two years.\n\n"
     "Every number on this page can be rebuilt from a fresh copy of the "
     "[repository](https://github.com/undorigo/battery-storage-backtest), with the commands in "
     "its README under *Reproduce it*.")

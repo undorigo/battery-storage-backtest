@@ -71,3 +71,109 @@ def test_no_day_beats_the_ceiling(page):
     per_day = page.filter(like="earned:").groupby(BT.delivery_days(page.index)).sum()
     above = per_day.sub(per_day["earned:ceiling"], axis=0)
     assert above.max().max() < 0.05
+
+
+# ── Part 4: the daily run, read from its record ───────────────────────────────
+# The page shows what `reports/daily.csv` holds and never forecasts itself, so what it
+# shows depends on the record and the Berlin clock alone.  A stand-in record: each day
+# planned on the average or the simple rule, or missing; a paid day has its earnings.
+
+from scripts import page_data as PD                    # noqa: E402
+
+
+def record_of(plans: dict[str, str], paid: set[str] = frozenset()) -> pd.DataFrame:
+    """24 rows per planned day; `plans` maps day to 'average' or 'simple rule'."""
+    rows = []
+    for day, plan in plans.items():
+        hours = pd.date_range(day, periods=24, freq="h", tz=cfg.TZ_MARKET)
+        rule = plan == "simple rule"
+        frame = pd.DataFrame({
+            "hour": hours.tz_convert("UTC"), "day": day, "plan_on": plan,
+            "why": "input missing: wind onshore 0/96" if rule else None,
+            "forecast:LEAR": None if rule else 90.0, "forecast:average": None if rule else 100.0,
+            "forecast:naive (field)": 80.0, "p10": None if rule else 70.0,
+            "p90": None if rule else 130.0, "net:average": None if rule else 0.0,
+            "net:naive (field)": 0.0})
+        paid_day = day in paid
+        frame["price"] = 95.0 if paid_day else None
+        frame["net:ceiling"] = 0.0 if paid_day else None
+        frame["earned:ceiling"] = 2.0 if paid_day else None
+        frame["earned:average"] = (None if rule else 1.5) if paid_day else None
+        frame["earned:naive (field)"] = 0.5 if paid_day else None
+        numbers = frame.columns.drop(["hour", "day", "plan_on", "why"])
+        rows.append(frame.astype({c: float for c in numbers}))     # blanks are NaN, as read from CSV
+    return pd.concat(rows, ignore_index=True)
+
+
+AT = pd.Timestamp                                       # Berlin wall clock, naive, as `berlin_now`
+
+
+def test_tomorrow_planned_on_the_average_is_shown_as_the_forecast():
+    record = record_of({"2026-12-10": "average", "2026-12-11": "average"})
+    assert PD.shown(record, AT("2026-12-10 21:40")) == ("forecast", AT("2026-12-11"))
+
+
+def test_tomorrow_on_the_simple_rule_is_shown_as_such():
+    record = record_of({"2026-12-10": "average", "2026-12-11": "simple rule"})
+    assert PD.shown(record, AT("2026-12-10 21:40")) == ("simple rule", AT("2026-12-11"))
+
+
+@pytest.mark.parametrize("now, kind", [("2026-12-10 00:30", "later"), ("2026-12-10 17:59", "later"),
+                                       ("2026-12-10 18:00", "running"), ("2026-12-10 22:59", "running"),
+                                       ("2026-12-10 23:00", "missed")])
+def test_without_tomorrow_the_clock_says_why_and_today_is_shown(now, kind):
+    record = record_of({"2026-12-09": "average", "2026-12-10": "simple rule"})
+    assert PD.shown(record, AT(now)) == (kind, AT("2026-12-10"))
+
+
+def test_with_today_unplanned_too_the_newest_plan_is_shown():
+    record = record_of({"2026-12-08": "average"})
+    assert PD.shown(record, AT("2026-12-10 23:30")) == ("missed", AT("2026-12-08"))
+
+
+def test_after_the_last_day_the_trial_reads_ended():
+    last = f"{PD.LAST_DAY:%Y-%m-%d}"
+    record = record_of({last: "average"})
+    for now in (PD.LAST_DAY + pd.Timedelta(hours=12), PD.LAST_DAY + pd.Timedelta(days=5)):
+        assert PD.shown(record, now) == ("ended", PD.LAST_DAY)
+
+
+def test_the_record_lists_every_day_with_the_plan_sent_and_why_one_is_missing():
+    record = record_of({"2026-11-27": "average", "2026-11-29": "simple rule", "2026-12-09": "average",
+                        "2026-12-10": "average"},
+                       paid={"2026-11-27", "2026-11-29", "2026-12-09"})
+    days = PD.trial_days(record, AT("2026-12-10 14:00"))
+    assert list(days.index) == list(pd.date_range("2026-11-27", "2026-12-10"))
+    assert days.loc["2026-11-27", ["plan", "earned", "ceiling"]].tolist() == ["average", 24 * 1.5, 24 * 2.0]
+    assert days.loc["2026-11-29", ["plan", "earned"]].tolist() == ["simple rule", 24 * 0.5]   # the plan sent: the rule's
+    assert "wind and solar" in days.loc["2026-11-29", "note"]
+    assert "never published" in days.loc["2026-11-28", "note"]          # a known gap, its own reason
+    assert "never started" in days.loc["2026-12-03", "note"]
+    assert days.loc["2026-12-10", "note"] == PD.NOT_PAID_YET
+    assert pd.isna(days.loc["2026-12-10", "earned"])                     # blank: not paid
+
+
+def test_an_unpaid_day_before_a_paid_one_is_said_to_lack_its_prices():
+    record = record_of({"2026-11-20": "average", "2026-11-21": "simple rule", "2026-11-22": "average"},
+                       paid={"2026-11-20", "2026-11-22"})
+    days = PD.trial_days(record, AT("2026-11-22 20:00"))
+    assert PD.NO_PRICES in days.loc["2026-11-21", "note"]
+    assert "wind and solar" in days.loc["2026-11-21", "note"]      # and why it ran on the rule
+    assert days.loc["2026-11-22", "note"] == ""
+
+
+def test_days_after_the_last_plan_count_as_missing_up_to_today_only():
+    record = record_of({"2026-12-08": "average"})
+    days = PD.trial_days(record, AT("2026-12-10 23:30"))
+    assert list(days.index) == list(pd.date_range("2026-12-08", "2026-12-10"))
+    assert days.loc["2026-12-10", "plan"] == ""
+    assert days.loc["2026-12-10", "note"] == PD.NO_PLAN
+
+
+@pytest.mark.parametrize("why, says", [
+    ("input missing: wind onshore 0/96, wind offshore 0/96, solar 0/96", "wind and solar"),
+    ("input missing: price 0/96", "price"),
+    ("tree: input missing, first price_lag_48h; LEAR: clue missing, first price_d2_h00", "price")])
+def test_a_fallbacks_reason_is_said_in_plain_words(why, says):
+    plain = PD.reason(why)
+    assert says in plain and "0/96" not in plain and "lag" not in plain

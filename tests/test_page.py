@@ -115,3 +115,68 @@ def test_the_order_moves_the_money_and_the_miss_does_not(period):
     by_order = (a + b) / 2 - (c + d) / 2                               # down a column
     by_miss = abs((a + c) / 2 - (b + d) / 2)                           # across a row
     assert by_order > 0 and by_order > 2 * by_miss, (a, b, c, d)
+
+
+# ── Part 4: the daily run ─────────────────────────────────────────────────────
+# The real record up to 9 December, every day of it settled, with the clock set: an
+# evening with tomorrow forecast, one on the simple rule, a missed evening, an
+# afternoon before the run, and after the trial.  Each must say why and draw a day,
+# never an empty chart (AppTest runs the page in this process, so a patch applies).
+
+from scripts import page_data as PD                    # noqa: E402
+
+SETTLED = "2026-12-09"                                  # the record's last day paid before 10 Dec
+
+
+@pytest.fixture
+def daily_at(tmp_path, monkeypatch):
+    record = pd.read_csv(cfg.DAILY)
+    path = tmp_path / "daily.csv"
+    record.loc[record.day <= SETTLED].to_csv(path, index=False)
+    monkeypatch.setattr(cfg, "DAILY", path)
+
+    def at(now: str) -> AppTest:
+        monkeypatch.setattr(PD, "berlin_now", lambda: pd.Timestamp(now))
+        return _run()
+    return at
+
+
+def _part4(page: AppTest) -> str:
+    text = _text(page)
+    return text[text.index("Since 20 November"):]
+
+
+@pytest.mark.parametrize("now, says, day", [
+    ("2026-12-08 21:40", "Tomorrow, Wednesday 9 December", "2026-12-09"),
+    ("2026-11-21 21:40", "on the simple rule", "2026-11-22"),
+    ("2026-12-02 23:30", "the evening run did not finish", "2026-11-30"),
+    ("2026-12-09 15:00", "made this evening", "2026-12-09"),
+    ("2026-12-20 10:00", "The trial ended on 18 December", "2026-12-09")])
+def test_part_4_says_why_and_draws_a_day(daily_at, now, says, day):
+    page = daily_at(now)
+    text = _part4(page)
+    assert says in text
+    assert "This project uses only free data." in text
+    hours = pd.date_range(day, periods=24, freq="h").strftime("%H:%M").tolist()
+    drawn = [spec for spec in _specs(page) if "Plan sent" in json.dumps(spec)]
+    assert drawn and hours in _hour_axes(drawn[0])          # the battery's chart, the day's hours
+
+
+def test_part_4_says_why_a_day_ran_on_the_simple_rule(daily_at):
+    assert "a price the forecasts need" in _part4(daily_at("2026-11-21 21:40"))
+
+
+def test_part_4_leads_with_what_the_plans_sent_earned(daily_at):
+    now = pd.Timestamp("2026-12-10 12:00")
+    days = PD.trial_days(PD.read_daily(), now)
+    paid = days.loc[days.ceiling.notna()]
+    text = _part4(daily_at(f"{now}"))
+    assert (f"On the {len(paid)} days paid so far, the plans sent earned "
+            f"{paid.earned.sum():,.0f} € of a possible {paid.ceiling.sum():,.0f} €") in text
+
+
+def test_part_4_lists_every_trial_day_with_why_one_has_no_plan(daily_at):
+    page = daily_at("2026-12-10 12:00")
+    table = next(frame.value for frame in page.table if "Note" in frame.value.columns)
+    assert len(table) == len(pd.date_range("2026-11-20", "2026-12-10"))
+    assert table.Note.str.contains("never started").sum() == 8         # 1 to 8 December

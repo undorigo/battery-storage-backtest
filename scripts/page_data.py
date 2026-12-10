@@ -20,6 +20,7 @@ import time
 import pandas as pd
 
 from scripts import backtest as SB                     # the same planner calls as both readings
+from scripts.trial import LAST_DAY                     # the trial's last delivery day
 from src import backtest as BT
 from src import config as cfg
 
@@ -59,6 +60,88 @@ def hours(split: str) -> pd.DataFrame:
         frame[f"earned:{run}"] = earned
     frame.index.name = "hour"                                 # UTC, as every stored series
     return frame
+
+
+# ── Part 4: the daily run, as its record holds it ─────────────────────────────
+# The page forecasts nothing: it shows what `reports/daily.csv` holds, committed by
+# the evening run.  What to show depends on that record and the Berlin clock alone,
+# so it is decided here, where a test can set the clock.  The evening starts at
+# 18:05 and its last try ends by about 21:30; by 23:00 a missing plan is missed.
+
+EVENING, OVER = 18, 23                                 # Berlin hours: the evening starts, is over
+SENT = {"average": "average", "simple rule": "naive (field)"}    # plan_on: the run whose plan was sent
+NO_PLAN = "No plan: the evening run did not finish."
+NO_PRICES = "Not paid: ENTSO-E has not published this day's prices."
+NOT_PAID_YET = "Not paid yet: a day is paid on its own evening, once its prices are in."
+KNOWN_GAPS = {                                         # why each missing day is missing (decisions.md)
+    "2026-11-28": "No plan: a price the simple rule needed, 21 November's, was never published, "
+                  "and the evening stopped.",
+    **{f"2026-12-0{d}": "No plan: the evening run was never started, because the tool that "
+                        "started it had been retired." for d in range(1, 9)},
+}
+
+
+def berlin_now() -> pd.Timestamp:
+    """The market's wall clock, naive like the record's days."""
+    return pd.Timestamp.now(tz=cfg.TZ_MARKET).tz_localize(None)
+
+
+def read_daily(path=None) -> pd.DataFrame:
+    """The evening run's rows, read fresh: the file changes every evening."""
+    record = pd.read_csv(path or cfg.DAILY)
+    record["hour"] = pd.to_datetime(record.hour, utc=True)
+    return record
+
+
+def shown(record: pd.DataFrame, now: pd.Timestamp) -> tuple[str, pd.Timestamp | None]:
+    """What part 4 says, and the day it draws: tomorrow if planned, else the newest plan."""
+    today = now.normalize()
+    tomorrow = today + pd.Timedelta(days=1)            # naive dates: a calendar step
+    planned = pd.to_datetime(record.day)
+    earlier = planned[planned <= tomorrow]
+    day = earlier.max() if len(earlier) else None
+    plan = record.plan_on[planned == tomorrow]
+    if len(plan):
+        return ("forecast" if plan.iloc[0] == "average" else "simple rule"), tomorrow
+    if tomorrow > LAST_DAY:
+        return "ended", day
+    if now.hour < EVENING:
+        return "later", day                            # made this evening
+    return ("running" if now.hour < OVER else "missed"), day
+
+
+def reason(why: str) -> str:
+    """Why a day ran on the simple rule, in plain words rather than the run's own."""
+    if "wind" in why or "solar" in why:
+        return "ENTSO-E had not published the wind and solar forecast by the evening's last try."
+    if "price" in why:
+        return "ENTSO-E had not published a price the forecasts need."
+    return "An input the forecasts need was missing."
+
+
+def trial_days(record: pd.DataFrame, now: pd.Timestamp) -> pd.DataFrame:
+    """One row per trial day up to today: the plan sent, what it earned, and a note."""
+    planned = pd.to_datetime(record.day)
+    end = max(planned.max(), min(now.normalize(), LAST_DAY))   # missing days up to today count
+    sent = record["earned:average"].where(record.plan_on == "average",
+                                          record["earned:" + SENT["simple rule"]])
+    days = pd.DataFrame(index=pd.date_range(planned.min(), end))
+    first = record.groupby(planned)[["plan_on", "why"]].first()
+    days["plan"] = first.plan_on.reindex(days.index).fillna("")
+    days["earned"] = sent.groupby(planned).sum(min_count=1).reindex(days.index)
+    days["ceiling"] = record["earned:ceiling"].groupby(planned).sum(min_count=1).reindex(days.index)
+    paid = days.index[days.ceiling.notna()]
+
+    def note(day: pd.Timestamp) -> str:
+        plan = days.plan[day]
+        if not plan:
+            return KNOWN_GAPS.get(f"{day:%Y-%m-%d}", NO_PLAN)
+        parts = [reason(first.why[day])] if plan == "simple rule" else []
+        if day not in paid:
+            parts.append(NO_PRICES if len(paid) and day < paid.max() else NOT_PAID_YET)
+        return " ".join(parts)
+    days["note"] = [note(day) for day in days.index]
+    return days
 
 
 # ── Writing it, and saying what it holds ──────────────────────────────────────
