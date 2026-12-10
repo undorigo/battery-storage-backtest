@@ -121,8 +121,8 @@ measured on the 2026 replay; `just tomorrow` does it each evening (below).
   now reads the last 28 days against two lines set on 2023. Read once on 2024–25, the lines flag about
   as often as on 2023; on 2026 the price range flags in a third of windows, so it is too narrow this
   year, for reasons not yet known.
-- **A web page.** Done 2 November: <https://battery-storage-backtest-aqevrymuvf2pb9jrjpmxc9.streamlit.app/>. Next it gains tomorrow's forecast and the daily
-  record.
+- **A web page.** Done 2 November: <https://battery-storage-backtest-aqevrymuvf2pb9jrjpmxc9.streamlit.app/>. Since 10 December it shows
+  tomorrow's forecast and the daily record too (part 4).
 
 ---
 
@@ -166,7 +166,7 @@ claim traces back to the run that produced it.
 | 2 | Retraining every day; LEAR; public holidays | **error 0.485** *(rMAE)* | **done** 14 Oct 2026 |
 | 3 | A price range around each forecast | **pinball 4.655** | **done** 19 Oct 2026 |
 | 4 | The battery: a plan, bids with price limits, earnings | **90.1 % of the best possible** | **done** 27 Oct 2026 |
-| 5 | A web page, a daily run, drift checks, a rerun from scratch | reproducibility | **under way**: trial since 19 Nov, eight evenings lost; drift checks done 10 Dec |
+| 5 | A web page, a daily run, drift checks, a rerun from scratch | reproducibility | **under way**: trial since 19 Nov, eight evenings lost; drift checks done 10 Dec; page v2 first cut 10 Dec |
 
 **How forecast error is scored.** Our average miss divided by a simple rule's average miss (*rMAE*):
 below 1 beats the rule. Until 15 October the rule was "same hour last week". Since then it is the
@@ -239,6 +239,9 @@ reading. The order:
 1. **A web page on past results**, published online: pick a day and see the forecasts, the range,
    the real price, the battery's plan and what it earned. It reads one small file kept in git.
    **Done 2 November:** <https://battery-storage-backtest-aqevrymuvf2pb9jrjpmxc9.streamlit.app/>.
+   **Second version, first cut 10 December:** a fourth part shows tomorrow's forecast with its range
+   and plan, or, when there is none yet, the newest plan and why; then every trial day, with why a day
+   ran on the simple rule or had no plan. It reads the evening run's file and forecasts nothing itself.
 2. **The data reaches today.** **Done 3 November:** the cache runs to the end of tomorrow, and every
    2018–2025 input came out identical (a test on a clean clone, fingerprints on the real cache).
    `just pull recent` fetches the last two weeks each day. The ten months of 2026, seen by nothing
@@ -313,7 +316,8 @@ evenings late, after GitHub's own timer missed them. On 24 November the close mo
 10 December: the drift checks, the page's second version and the rerun remain, and nothing is
 committed while an evening runs. On 8 December that date was dropped: the drift checks' last
 reading, the page's second version and the rerun remain, about four working days. The drift checks
-closed on 10 December; about three working days remain.
+closed on 10 December, and the page's second version had its first cut the same day; it is refined
+with the user, then the rerun follows.
 
 | Stage | Estimate | Ends around |
 |---|---|---|
@@ -321,7 +325,7 @@ closed on 10 December; about three working days remain.
 | 3 | done | 19 October 2026 |
 | 4 | done | 27 October 2026 |
 | 4½ | revenue check, summary, README: done 30 Oct | — |
-| 5 | 10 Dec: drift checks done; page v2 and the rerun left | about three working days; trial to 18 December |
+| 5 | 10 Dec: drift checks done, page v2 first cut; refining it and the rerun left | about two to three working days; trial to 18 December |
 
 ## Market, split and battery
 

@@ -1307,3 +1307,31 @@ uncertain day does not justify changing it with eight evenings left. A real oper
 either way: the bid is due at noon on the day before. **Open, to decide together if the trial continues
 after 18 December:** whether to move the last try to about 23:00. Rejected: moving it now (frozen code,
 thin evidence).
+
+### Built 10 December: the page's second version, first cut (stage 5, step 10)
+
+**The daily run gets a fourth part on the page, after the backtest's three**, with one line in the
+opening linking to it (decided with the user). Rejected: the daily forecast at the top (a visitor
+meets one day before knowing what the numbers mean); a separate page (one more file, and easy to miss).
+**It shows tomorrow's forecast and the trial's record**, day by day. Left out for now: 2026's replay
+as a third period (the page's file would need 2026's plans rebuilt) and the two alarm limits (stored
+nowhere, so the page would compute them).
+
+**The page forecasts nothing.** It reads `reports/daily.csv`, which the evening run commits, fresh
+on every visit, because the file changes each evening and a cached copy would show yesterday's.
+**It never draws an empty chart.** It shows tomorrow if planned, else the newest plan, and says why
+tomorrow has none, by the Berlin clock: before 18:00 "made this evening", until 23:00 "being made
+now", after that "the evening run did not finish", and after 18 December "the trial ended". A day on
+the simple rule says why in plain words, from the run's own reason. The days with no plan carry
+the reasons recorded above (28 November, 1 to 8 December); any other gets "the evening run did not
+finish". Above the chart, a note agreed with the user: the project uses free data only, so the
+forecast comes after the noon auction; a trader buys forecasts and bids before noon; the page
+tests the method, not a trading desk.
+
+The logic sits in `scripts/page_data.py` beside the page's other data, so a test can set the clock:
+fifteen tests on a stand-in record, eight on the page itself, run on the real record up to 9 December
+at five moments. Four planted bugs failed them: no end date, missing days after the last plan
+dropped, the average's earnings booked on a simple-rule day, and no plan chart on a missed evening.
+Seen in a browser, locally and hosted. The record shows 22 November earning −38 € against a maximum
+of 0 €. That is not a bug: prices moved only from 186 to 237 €, too little to pay for the energy a
+battery loses, so the best plan stood still while the simple rule, expecting more, traded and lost.
