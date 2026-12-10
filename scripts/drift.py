@@ -4,6 +4,7 @@ Run:  just drift              (tonight's reading: the last 28 days with rows, fl
       just drift match        (does the trial's code rebuild 2023's stored forecasts and band?)
       just drift thresholds   (the two alarm lines, regenerated from 2023's stored runs)
       just drift export       (the 2026 replay's hours, copied once into a committed file)
+      just drift once         (the lines read once on 2024-25 and 2026, nothing tuned after)
 
 Two signals, each over 28 days, flag when they leave the range 2023 showed: the share
 of real prices inside LEAR's 80 % band, and the average's error against the field's
@@ -108,15 +109,21 @@ def matches(per_day: pd.DataFrame) -> bool:
     return bool((per_day < TOLERANCE).all().all())
 
 
-def stored_2023() -> tuple[str, dict[str, pd.Series]]:
-    """The commit and slots of `just train daily`'s 2023 runs, the average beside them."""
-    stored, commits = {}, set()
+def run_name(model: str, split: str) -> str:
+    """2023's runs are named by model, the held-back ones by recipe too (`lear daily`)."""
+    return model if split == "valid" else f"{model} daily"     # as `backtest.forecasts` reads them
+
+
+def stored(split: str = "valid") -> tuple[str, dict[str, pd.Series]]:
+    """The commit and slots of one split's stored daily runs, the average beside them."""
+    slots, commits = {}, set()
     for name, model in B.MODELS.items():
-        params, table = TR.read(TR.latest(model=model, **B.DAILY))
-        stored[name] = table[model]
+        named = run_name(model, split)
+        params, table = TR.read(TR.latest(model=named, **{**B.DAILY, "split": split}))
+        slots[name] = table[named]
         commits.add(params["commit"])
-    stored["average"] = sum(stored[name] for name in MEMBERS) / len(MEMBERS)
-    return ", ".join(sorted(commits)), stored
+    slots["average"] = sum(slots[name] for name in MEMBERS) / len(MEMBERS)
+    return ", ".join(sorted(commits)), slots
 
 
 def stored_band() -> tuple[str, dict[str, pd.Series]]:
@@ -135,9 +142,9 @@ def match() -> int:
     started = time.time()
     given = T.inputs()
     days = pd.date_range(pd.Timestamp(cfg.TRAIN_END) + pd.Timedelta(days=1), cfg.VALID_END)
-    commit, stored = stored_2023()
+    commit, stored_slots = stored()
     rebuilt = rebuild(days, given)
-    per_day = gaps(rebuilt, stored)
+    per_day = gaps(rebuilt, stored_slots)
     print(f"2023 rebuilt at {git_commit()} against the runs at {commit}: {len(per_day)} days, "
           f"{time.time() - started:.0f} s", flush=True)
     _show(per_day)
@@ -145,8 +152,8 @@ def match() -> int:
           else "No match: the error signal watches LEAR.", flush=True)
 
     started = time.time()
-    commit, stored = stored_band()
-    band = gaps(rebuild_band(BAND_DAYS, given, rebuilt["LEAR"]), stored)
+    commit, stored_slots = stored_band()
+    band = gaps(rebuild_band(BAND_DAYS, given, rebuilt["LEAR"]), stored_slots)
     band = pd.DataFrame({"band": band.max(axis=1)})        # the widest gap of the 99 percentiles
     print(f"\nBands of {len(band)} days rebuilt against the range at {commit}, "
           f"{time.time() - started:.0f} s")
@@ -201,20 +208,21 @@ def flags(read: pd.DataFrame, lines: dict[str, float]) -> pd.DataFrame:
                          "rmae": read.rmae > lines["rmae_above"]})
 
 
-def hourly_2023() -> tuple[str, pd.DataFrame]:
-    """2023's stored slots: the price, the average, the field's rule and the band's edges."""
-    commit, stored = stored_2023()
-    params, band = TR.read_range(TR.latest(**B.QRA_RUN))
-    if not np.allclose(band["lear"], stored["LEAR"].reindex(band.index)):
+def stored_hours(split: str = "valid") -> tuple[str, pd.DataFrame]:
+    """One split's stored slots: the price, the average, the field's rule and the band's edges."""
+    commit, slots = stored(split)
+    params, band = TR.read_range(TR.latest(**{**B.QRA_RUN, "split": split}))
+    if not np.allclose(band["lear"], slots["LEAR"].reindex(band.index)):
         raise ValueError("the stored range was built on another LEAR forecast than the runs'")
-    _, table = TR.read(TR.latest(model="lear", **B.DAILY))
-    hourly = pd.DataFrame({"actual": table["actual"], "average": stored["average"],
+    lear = run_name("lear", split)
+    _, table = TR.read(TR.latest(model=lear, **{**B.DAILY, "split": split}))   # the price rides in LEAR's run
+    hourly = pd.DataFrame({"actual": table["actual"], "average": slots["average"],
                            "naive": table["naive_field"], "p10": band[10], "p90": band[90]})
     return f"{commit} (range {params['commit']})", hourly
 
 
 def show_thresholds() -> int:
-    commit, hourly = hourly_2023()
+    commit, hourly = stored_hours()
     read = readings(hourly)
     found = thresholds(read)
     print(f"2023's readings at {git_commit()}, from the runs at {commit}: {len(read)} windows of "
@@ -322,12 +330,43 @@ def read_now(replay_path=cfg.REPLAY_TABLE, daily_path=cfg.DAILY) -> int:
     return 0
 
 
+# ── The one reading on 2024-25 and 2026 ───────────────────────────────────────
+# The lines were set on 2023, so the held-back years say whether they hold on years
+# they never saw, and 2026 whether the trial's year looks like either.  Read once
+# and reported as it comes out (decided 31 October): nothing is tuned after, since a
+# line moved to fit 2024-25 would make those years a second 2023.  On 2023 each
+# line was crossed by about one reading in twenty; the months show where.
+
+def by_month(read: pd.DataFrame, lines: dict[str, float]) -> pd.DataFrame:
+    """Per month of the readings' last days: how many readings, and how many crossed each line."""
+    crossed = flags(read, lines).astype(int)
+    crossed.insert(0, "readings", 1)                         # one per reading, summed below
+    return crossed.groupby(read.index.strftime("%Y-%m")).sum()
+
+
+def _report(label: str, read: pd.DataFrame) -> None:
+    months = by_month(read, THRESHOLDS)
+    print(f"\n{label}: {len(read)} readings, {read.index[0]:%Y-%m-%d} to {read.index[-1]:%Y-%m-%d}")
+    for name in ("coverage", "rmae"):
+        n = int(months[name].sum())
+        print(f"  {name} flagged {n} of {len(read)} ({n / len(read):.1%})")
+    print(months[(months.coverage > 0) | (months.rmae > 0)].to_string())
+
+
+def read_once() -> int:
+    commit, held_back = stored_hours("test")
+    print(f"The one reading at {git_commit()}, lines {THRESHOLDS}; 2024-25 from the runs at {commit}")
+    _report("2024-25", readings(held_back))
+    _report("2026", readings(recent(read_replay(), T.read(cfg.DAILY))))   # the replay, then the trial
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="The drift checks.")
     parser.add_argument("what", nargs="?", default="read",
-                        choices=["read", "match", "thresholds", "export"])
+                        choices=["read", "match", "thresholds", "export", "once"])
     what = parser.parse_args(argv).what
-    return {"read": read_now, "match": match, "thresholds": show_thresholds, "export": export}[what]()
+    return {"read": read_now, "match": match, "thresholds": show_thresholds, "export": export, "once": read_once}[what]()
 
 
 if __name__ == "__main__":

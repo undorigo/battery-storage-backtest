@@ -119,6 +119,8 @@ tomorrow *flags:
 # and fails if they differ from the numbers committed in scripts/drift.py.
 # `just drift export` copies the 2026 replay's hours (price, five forecasts, p10, p90) from
 # MLflow into reports/replay_2026.csv, once; with the file there, it compares instead.
+# `just drift once` counts how often each line flags on 2024-25 (`just final-score`'s stored
+# runs) and on 2026 (the replay, then the trial), month by month. Read once, nothing tuned after.
 drift what="read":
     {{py}} -m scripts.drift {{what}}
 

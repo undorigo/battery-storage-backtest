@@ -8,6 +8,8 @@ Both run here on small synthetic series; no cache and no MLflow are read.
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pandas as pd
 import pytest
 
@@ -346,3 +348,90 @@ def test_an_unflagged_reading_does_not_warn(monkeypatch, capsys):
     monkeypatch.setattr(D.T, "read", lambda *a: _trial(["2026-11-20"]))
     assert D.read_now() == 0
     assert "::warning" not in capsys.readouterr().out
+
+
+# ── The one reading on 2024-25 and 2026 ───────────────────────────────────────
+# The held-back years are read from `just final-score`'s stored runs, whose names
+# carry their recipe (`lear daily`); 2023's do not.  Both periods are then counted
+# against the committed lines, once, and nothing is tuned after: on 2023 each line
+# was crossed by about one reading in twenty.
+
+STORED_SLOTS = pd.date_range("2024-01-01", periods=48, freq="h")   # grid labels, naive
+
+
+@pytest.fixture
+def stored_runs(monkeypatch):
+    """A fake MLflow: each model's run holds a flat forecast, the range is built on LEAR's."""
+    level = {"lear": 1.0, "gbm": 2.0, "linear": 6.0}
+    asked, held = [], {"band_lear": 1.0}
+
+    def latest(**params):
+        asked.append(params)
+        return f"{params['model']}|{params['split']}"
+
+    def read(run):
+        model = run.split("|")[0]
+        table = pd.DataFrame({"actual": 50.0, "naive": 0.0, "naive_field": 40.0,
+                              model: level[model.removesuffix(" daily")]}, index=STORED_SLOTS)
+        return {"commit": "abc1234"}, table
+
+    def read_range(run):
+        band = pd.DataFrame({"lear": held["band_lear"], 10: 45.0, 90: 55.0}, index=STORED_SLOTS)
+        return {"commit": "def5678"}, band
+
+    monkeypatch.setattr(D.TR, "latest", latest)
+    monkeypatch.setattr(D.TR, "read", read)
+    monkeypatch.setattr(D.TR, "read_range", read_range)
+    return SimpleNamespace(asked=asked, held=held)
+
+
+def test_the_held_back_runs_are_asked_for_by_their_recipe_names(stored_runs):
+    D.stored("test")
+    models = [p["model"] for p in stored_runs.asked]
+    assert models == ["lear daily", "gbm daily", "linear daily"]
+    assert all(p["split"] == "test" and p["refit"] == "daily" for p in stored_runs.asked)
+
+
+def test_2023s_runs_are_still_asked_for_by_their_plain_names(stored_runs):
+    D.stored()
+    assert [p["model"] for p in stored_runs.asked] == ["lear", "gbm", "linear"]
+    assert all(p["split"] == "valid" for p in stored_runs.asked)
+
+
+def test_the_held_back_hours_carry_the_price_the_average_the_rule_and_the_bands_edges(stored_runs):
+    _, got = D.stored_hours("test")
+    assert list(got.columns) == ["actual", "average", "naive", "p10", "p90"]
+    assert (got.average == 3.0).all()                        # (1 + 2 + 6) / 3, hour by hour
+    assert (got.naive == 40.0).all()                         # the field's rule, not last week's
+    assert (got.p10 == 45.0).all() and (got.p90 == 55.0).all()
+    assert any(p["model"] == "qra" and p["split"] == "test" for p in stored_runs.asked)
+
+
+def test_a_range_built_on_another_lear_is_refused(stored_runs):
+    stored_runs.held["band_lear"] = 1.5
+    with pytest.raises(ValueError):
+        D.stored_hours("test")
+
+
+def test_flagged_readings_are_counted_per_month_and_signal():
+    lines = {"coverage_below": 0.7, "rmae_above": 0.6}
+    days = pd.to_datetime(["2024-01-29", "2024-01-30", "2024-01-31", "2024-02-01", "2024-02-02"])
+    read = pd.DataFrame({"coverage": [0.8, 0.6, 0.8, 0.8, 0.8],
+                         "rmae": [0.5, 0.5, 0.5, 0.7, 0.9]}, index=days)
+    got = D.by_month(read, lines)
+    assert list(got.index) == ["2024-01", "2024-02"]
+    assert got.readings.tolist() == [3, 2]
+    assert got.coverage.tolist() == [1, 0]
+    assert got.rmae.tolist() == [0, 2]
+
+
+def test_the_one_reading_reports_both_periods_and_exits_0(monkeypatch, capsys):
+    monkeypatch.setattr(D, "stored_hours", lambda split: ("abc1234", _hourly(30, "2024-01-01")))
+    monkeypatch.setattr(D, "read_replay", lambda *a: _replay("2026-10-05", 27))
+    monkeypatch.setattr(D.T, "read", lambda *a: _trial(["2026-11-20"], price=200.0))
+    monkeypatch.setattr(D, "THRESHOLDS", {"coverage_below": 0.99, "rmae_above": 9.0})
+    assert D.read_once() == 0
+    out = capsys.readouterr().out
+    assert "2024-25: 3 readings" in out                     # 30 days hold three 28-day windows
+    assert "2026: 1 readings" in out
+    assert "coverage flagged 0 of 3" in out and "coverage flagged 1 of 1" in out
