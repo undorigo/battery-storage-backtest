@@ -33,7 +33,8 @@ def main(argv: list[str] | None = None) -> int:
         print("Pulling the last two weeks, or from where the cache ends, to tomorrow.\n")
     else:
         print("Pulling the full history for every series in the catalog.")
-        print("Roughly twenty minutes, most of it in actual generation.\n")
+        print("Over an hour, most of it in actual generation, whose line comes only when it "
+              "is done: a quiet terminal is normal, not a crash.\n")
 
     # Each line is written in two halves: the series name when its fetch starts,
     # the verdict when it lands.  A carriage return would look neater live and

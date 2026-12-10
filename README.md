@@ -87,10 +87,14 @@ help (*LASSO*).
 Python 3.11 and a free ENTSO-E account, which provides the data token. Step-by-step setup is under
 [Running it](#running-it).
 
+**It takes about 8½ hours in all**, timed on one laptop. The long runs print a line only between
+steps, and a step can run over an hour: **a quiet terminal is normal, not a crash.** Each long run
+says at its start how long it takes.
+
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m pytest tests/ -q     # every test, offline, ~4 min
-just pull                                # the data, ~20 min
+just pull                                # the data, over an hour
 just final-score                         # forecasts for 2024–25, ~40 min
 just final-score ranges                  # their price ranges, ~4.5 h
 just final-score battery                 # the table above, under a minute
@@ -533,7 +537,7 @@ hand. Then:
 ```bash
 cp .env.example .env                                 # paste your token into it
 .venv/bin/python -m scripts.verify_forecast_series   # ~20 s — are the forecasts forecasts?
-.venv/bin/python -m scripts.pull                     # ~20 min, ~34 MB
+.venv/bin/python -m scripts.pull                     # over an hour, ~34 MB
 .venv/bin/python -m scripts.explore                  # now has data to describe
 ```
 

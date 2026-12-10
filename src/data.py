@@ -86,7 +86,7 @@ def pull_end(now: pd.Timestamp | None = None) -> pd.Timestamp:
     return _today(now) + pd.DateOffset(days=2)          # calendar days: right across a clock change
 
 
-# The daily run cannot wait twenty minutes for the whole history, so `just pull
+# The daily run cannot wait over an hour for the whole history, so `just pull
 # recent` fetches only the latest stretch: two weeks back, where a late correction
 # would still show, or from where the cache ends if that is earlier, so a run after
 # a pause fills the hole instead of leaving one.  The full pull stays the check on
@@ -513,8 +513,8 @@ def pull(
 ) -> list[SaveResult]:
     """Fetch every catalog item and cache it.  One result per series, in order.
 
-    Two callbacks rather than a return value alone, because a full pull takes about
-    twenty minutes and a caller that can only report at the end leaves the operator
+    Two callbacks rather than a return value alone, because a full pull takes over
+    an hour and a caller that can only report at the end leaves the operator
     watching a blank screen.  Printing still belongs to the caller.
 
     With `recent`, a series already cached is fetched from `recent_start` only.  The

@@ -648,3 +648,29 @@ def test_the_note_counts_2026_rows_apart_from_the_held_back_ones():
     second = recorded(["test"] * 8 + ["2026"] * 16)
     note = FS.reading_note(second, 8, "2026")
     assert "2026 has been read before" in note and "first reading" not in note
+
+
+# ── Saying up front how long a reading stays quiet ────────────────────────────
+# The long readings print only between steps, and a step can run over an hour, which
+# looks like a crash.  So each must say how long it takes before its first long step
+# starts: the step is replaced by one that stops the reading and keeps what was printed.
+
+class Stopped(Exception):
+    pass
+
+
+@pytest.mark.parametrize("what, first_step", [("points", "run"), ("ranges", "range_walk"),
+                                              (FS.LIVE, "replay_2026")])
+def test_each_long_reading_warns_of_its_silence_before_its_first_step(
+        monkeypatch, capsys, what, first_step):
+    def stop(*args, **kwargs):
+        raise Stopped(capsys.readouterr().out)
+    frame = pd.DataFrame(index=pd.date_range("2024-01-01", periods=24, freq="h"))
+    monkeypatch.setattr(FS, "data", lambda: (frame, frame, frame))
+    monkeypatch.setattr(FS, "day_rows", lambda: frame)
+    monkeypatch.setattr(FS, first_step, stop)
+    with pytest.raises(Stopped) as said:
+        FS.main([what])
+    printed = str(said.value)
+    assert FS.QUIET[what] in printed
+    assert "a quiet terminal is normal, not a crash" in printed

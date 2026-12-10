@@ -374,12 +374,28 @@ def read_2026(windows: list[int] = RANGE_WINDOWS, levels: tuple[int, ...] = M.PE
 # ── Running it ────────────────────────────────────────────────────────────────
 # Four readings: `points` is stage 2's forecasts, the default because it came first;
 # `ranges` is stage 3's; `battery` is stage 4's; `2026` is stage 5's replay.
+#
+# The long three print only between steps, and a step can run over an hour, so each says
+# first how long it takes. Times as measured on the laptop the readings ran on (work log,
+# 14 Oct, 19 Oct, 10 Nov). A line per month inside a step would mean editing `models.py`.
+
+QUIET = {
+    "points": "This takes about 40 minutes and prints nothing more until all of 2024-25 is "
+              "forecast: a quiet terminal is normal, not a crash.",
+    "ranges": "This takes about 4½ hours: LEAR's walk (about 40 minutes), then four windows "
+              "(45 to 80 minutes each), one line after each. Over an hour between lines, "
+              "a quiet terminal is normal, not a crash.",
+    LIVE: "This takes about 2 hours: the replayed days, LEAR's warm-up, then the range, which "
+          "prints nothing for about 1½ hours: a quiet terminal is normal, not a crash.",
+}
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Read the held-back years, once per stage.")
     parser.add_argument("what", nargs="?", choices=["points", "ranges", "battery", LIVE],
                         default="points")
     what = parser.parse_args(argv).what
+    if what in QUIET:
+        print(QUIET[what] + "\n", flush=True)   # before the first silent step
     if what == LIVE:
         return read_2026()
     if what == "ranges":
