@@ -1245,3 +1245,18 @@ well. Tested at 14:38: the routine started run 48314464927, which ended green (9
 and it wrote nothing to issue #1, whose comment for the day already existed. Rejected: waiting another
 morning (this timer has never been on time in this repository); dropping the alarm (the morning comment
 reaches nobody).
+
+### Found 10 December: the wind and solar forecast came after the last try, so the simple rule was sent (stage 5, step 8)
+
+**The evening of 9 December found no wind and solar forecast for the 10th** at any of its four tries,
+18:05 to 21:13: 0 of 96 quarter-hours for onshore wind, offshore wind and solar. At the fourth try it
+sent the simple rule's plan and committed at 21:14, as designed; the run took 3 hours 8 minutes. By
+11:22 on the 10th ENTSO-E had all 96. When they arrived cannot be read, because ENTSO-E keeps no
+publication time. It is the first evening this series stopped; before it, only the missing price of
+21 November had. Nothing changes: the code is frozen, and a plan once sent stands. The morning check
+rated the day PROBLEM, by its rule that only the known price gap explains a fallback. The same evening
+paid 9 December: the average earned 27.48 € of a 27.76 € ceiling (99.0 %), the simple rule 7.46 €, on
+a day whose prices barely moved.
+
+**GitHub's timer did fire 9 December's three alarm tries, 13½ to 15 hours late** (18:54, 22:43 and
+01:06 Berlin). The morning check started the alarm at 08:06 on the 10th, and its email arrived at 08:07.

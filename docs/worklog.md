@@ -4471,13 +4471,24 @@ timer started none of the alarm's three morning tries, so no email came. Decided
 morning check now starts the alarm first, with `gh`; tested at 14:38, run green, nothing written to
 issue #1. The three timers stay as a fallback.
 
+### 10 December 2026
+
+**Both routines worked; the evening fell back for want of wind and solar.** The morning check started
+the alarm at 08:06 and its email came at 08:07. GitHub's own timer fired the 9th's three tries 13½ to
+15 hours late. The evening of the 9th found no wind and solar forecast for the 10th until its fourth
+try and sent the simple rule's plan at 21:14; ENTSO-E had all of it by the next morning. 9 December
+paid 99.0 % of a small ceiling (27.48 of 27.76 €). Drift to 9 December: coverage 0.6622 (flagged),
+rMAE 0.4677 (ok), 21 replayed days and 7 from the trial. Checked for the last drift piece: the stored
+2024–25 runs are all there (`lear daily`, `gbm daily`, `linear daily`, `naive_field` at `9b2ed8d`; the
+range at `b4b9700`).
+
 ---
 
 ### Next — next session
 
 **Stage 5: the trial was restarted on 8 December (step 8); the drift checks need one last reading (step
 9).** By delivery day: 20, 25, 26, 27, 29 and 30 November and 9 December on the average; 21 to 24
-November on the simple rule; 28 November and 1 to 8 December without a plan. End 18 December.
+November and 10 December on the simple rule; 28 November and 1 to 8 December without a plan. End 18 December.
 Headline unchanged: strict bids on LEAR **90.1 %**. 409 green.
 
 #### Recap questions
@@ -4493,9 +4504,9 @@ Headline unchanged: strict bids on LEAR **90.1 %**. 409 green.
 #### Then, in order
 
 1. **First thing every session:** issue #1, and GitHub's run list (one `trial` run each evening near
-   18:05, one `alarm` run each morning near 08:07, both `workflow_dispatch`). Expected next: 9 December
-   paid, 24 rows for each following day on the average.
-2. **Did the morning check start the alarm on 10 December by itself?** Tested by hand on the 9th only.
+   18:05, one `alarm` run each morning near 08:07, both `workflow_dispatch`). Expected next: 10 December
+   paid, 24 rows for each following day.
+2. The morning check starts the alarm by itself (first seen 10 December, email 08:07).
    After 18 December: decide together whether the daily run continues; nothing runs on by itself.
 3. **Drift checks, the last piece:** one reading on 2024–25 and 2026, reported as it comes out, nothing
    tuned after. Proposed: 2024–25 from the stored MLflow runs, already on the grid the lines were set on.
