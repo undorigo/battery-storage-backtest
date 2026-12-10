@@ -1290,3 +1290,20 @@ not change if they matched).
 
 **Step 9 is built and measured.** The drift checks read every evening on GitHub and once here; what
 remains of stage 5 is the page's second version and the rerun from scratch.
+
+### Decided 10 December: the evening keeps its last try at about 21:00 until the trial ends (stage 5, step 8)
+
+**Waiting longer would have saved at most one of the six days the data failed.** Counted by delivery
+day: 22, 23, 24 and 28 November rest on the price of 21 November, which ENTSO-E has still not
+published (one value of 96 on 10 December). On the other two the data came later: 20 November's price,
+missing from the plan for the 21st, was absent more than 30 hours after its auction, and the wind and
+solar forecast for 10 December was there by 11:22 the next morning, at an hour that cannot be read,
+because ENTSO-E keeps no publication time. The plan must be committed before midnight and an evening
+takes about 25 minutes, so the last try could move from about 21:13 to about 23:00: two hours more,
+which could not have saved the 21st and might or might not have saved the 10th.
+
+**Decided with the user: nothing changes before 18 December.** The tries live in frozen code, and one
+uncertain day does not justify changing it with eight evenings left. A real operator is not affected
+either way: the bid is due at noon on the day before. **Open, to decide together if the trial continues
+after 18 December:** whether to move the last try to about 23:00. Rejected: moving it now (frozen code,
+thin evidence).

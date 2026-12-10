@@ -4512,6 +4512,8 @@ Headline unchanged: strict bids on LEAR **90.1 %**. 415 green.
    paid, 24 rows for each following day.
 2. The morning check starts the alarm by itself (first seen 10 December, email 08:07).
    After 18 December: decide together whether the daily run continues; nothing runs on by itself.
+   If it continues, decide too whether the evening's last try moves from about 21:00 to about 23:00
+   (left as it is until then, decided 10 December; see decisions.md).
 3. **The page's second version (step 10):** tomorrow's forecast, the 2026 replay, the daily record,
    the drift flags. Decide its contents with the user first.
 4. Then the rerun, on which stage 5 closes. Never commit while an evening
