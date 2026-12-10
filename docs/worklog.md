@@ -4485,15 +4485,28 @@ range at `b4b9700`).
 planted bugs all caught; 415 green). Windows flagged, range / error: 2024–25 5.5 % / 8.4 %, close to
 2023's one in twenty; 2026 33.1 % / 15.1 %. The lines hold on unseen years; 2026's range runs narrow,
 cause not investigated. Nothing tuned after. Milestone refresh: decisions.md, README, plan page (v44).
+**Afternoon, with the user:** the evening keeps its last try at about 21:00 until 18 December; moving
+it to about 23:00 is open for a continued trial (`f5bd373`; of six days hit by missing data, the data
+came later for two, and two hours more could have saved at most one). The long runs now say at their
+start how long they stay quiet, and the README gives the total, about 8½ hours, with the full pull
+over an hour, not 20 minutes (`e30fb72`; 3 tests, 2 planted bugs caught). The rerun waits until the
+page has been refined. **Step 10, first cut** (`77f3069`): part 4 of the page, after the backtest,
+linked from the opening; tomorrow's forecast or the newest plan with why there is none, by the Berlin
+clock; the record, every trial day with its reason; the free-data note agreed with the user. Logic in
+`scripts/page_data.py` so tests set the clock: 23 tests, 4 planted bugs caught; 441 green. Seen in a
+browser, locally (two states) and hosted. Found by looking: notes cut off in a scrolling table (now a
+static one) and a legend cut short. 22 November's −38 € against a maximum of 0 € is real, not a bug:
+too small a spread to pay for the battery's losses. The hosted page was asleep, and a plain browser
+load showed only the wake button; a click woke it. Refresh: decisions.md, README, plan page (v45).
 
 ---
 
 ### Next — next session
 
 **Stage 5: the trial runs to 18 December (step 8); the drift checks are done (step 9, 10 December);
-the page's second version (step 10) and the rerun (step 11) remain.** By delivery day: 20, 25, 26, 27, 29 and 30 November and 9 December on the average; 21 to 24
+the page's second version has its first cut (step 10), to be refined with the user; then the rerun (step 11).** By delivery day: 20, 25, 26, 27, 29 and 30 November and 9 December on the average; 21 to 24
 November and 10 December on the simple rule; 28 November and 1 to 8 December without a plan. End 18 December.
-Headline unchanged: strict bids on LEAR **90.1 %**. 415 green.
+Headline unchanged: strict bids on LEAR **90.1 %**. 441 green.
 
 #### Recap questions
 
@@ -4514,12 +4527,14 @@ Headline unchanged: strict bids on LEAR **90.1 %**. 415 green.
    After 18 December: decide together whether the daily run continues; nothing runs on by itself.
    If it continues, decide too whether the evening's last try moves from about 21:00 to about 23:00
    (left as it is until then, decided 10 December; see decisions.md).
-3. **The page's second version (step 10):** tomorrow's forecast, the 2026 replay, the daily record,
-   the drift flags. Decide its contents with the user first.
-4. Then the rerun, on which stage 5 closes. Never commit while an evening
+3. **The page's second version (step 10): refine the first cut with the user** (part 4 on the hosted
+   page). Look at it after tonight's commit: tomorrow's forecast should show with its range. Left out
+   by decision: 2026 as a period, the alarm limits.
+4. Then the rerun, on which stage 5 closes (after the page, decided 10 December). Never commit while an evening
    runs (18:05 until its commit, up to about 23:00); pull before pushing.
 5. After the trial: the simple rule with no prices writes an idle, flagged day instead of crashing.
-6. Test whether a plain request wakes the sleeping Streamlit page, before building any keep-awake job.
+6. The sleeping Streamlit page: a plain browser load shows only the wake button (10 December); a click
+   woke it. Decide whether that matters before building any keep-awake job.
 7. Bump the actions to their Node 24 versions (a warning on every run).
 8. Noted, not tasks: `scripts/tomorrow.py`'s "in practice only LEAR can stop" is stale (a missing
    price day stops the tree and the line too); the 11 minutes outside the replay's own clock (sleep,
