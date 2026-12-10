@@ -4481,15 +4481,19 @@ paid 99.0 % of a small ceiling (27.48 of 27.76 €). Drift to 9 December: covera
 rMAE 0.4677 (ok), 21 replayed days and 7 from the trial. Checked for the last drift piece: the stored
 2024–25 runs are all there (`lear daily`, `gbm daily`, `linear daily`, `naive_field` at `9b2ed8d`; the
 range at `b4b9700`).
+**Step 9 built and measured: the drift lines read once** (`just drift once`, `1b61ba2`; 6 tests first, 10
+planted bugs all caught; 415 green). Windows flagged, range / error: 2024–25 5.5 % / 8.4 %, close to
+2023's one in twenty; 2026 33.1 % / 15.1 %. The lines hold on unseen years; 2026's range runs narrow,
+cause not investigated. Nothing tuned after. Milestone refresh: decisions.md, README, plan page (v44).
 
 ---
 
 ### Next — next session
 
-**Stage 5: the trial was restarted on 8 December (step 8); the drift checks need one last reading (step
-9).** By delivery day: 20, 25, 26, 27, 29 and 30 November and 9 December on the average; 21 to 24
+**Stage 5: the trial runs to 18 December (step 8); the drift checks are done (step 9, 10 December);
+the page's second version (step 10) and the rerun (step 11) remain.** By delivery day: 20, 25, 26, 27, 29 and 30 November and 9 December on the average; 21 to 24
 November and 10 December on the simple rule; 28 November and 1 to 8 December without a plan. End 18 December.
-Headline unchanged: strict bids on LEAR **90.1 %**. 409 green.
+Headline unchanged: strict bids on LEAR **90.1 %**. 415 green.
 
 #### Recap questions
 
@@ -4508,10 +4512,9 @@ Headline unchanged: strict bids on LEAR **90.1 %**. 409 green.
    paid, 24 rows for each following day.
 2. The morning check starts the alarm by itself (first seen 10 December, email 08:07).
    After 18 December: decide together whether the daily run continues; nothing runs on by itself.
-3. **Drift checks, the last piece:** one reading on 2024–25 and 2026, reported as it comes out, nothing
-   tuned after. Proposed: 2024–25 from the stored MLflow runs, already on the grid the lines were set on.
-   Then the milestone refresh (step 9 built and measured).
-4. Then the page's second version; then the rerun, on which stage 5 closes. Never commit while an evening
+3. **The page's second version (step 10):** tomorrow's forecast, the 2026 replay, the daily record,
+   the drift flags. Decide its contents with the user first.
+4. Then the rerun, on which stage 5 closes. Never commit while an evening
    runs (18:05 until its commit, up to about 23:00); pull before pushing.
 5. After the trial: the simple rule with no prices writes an idle, flagged day instead of crashing.
 6. Test whether a plain request wakes the sleeping Streamlit page, before building any keep-awake job.

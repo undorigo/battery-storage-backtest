@@ -1260,3 +1260,33 @@ a day whose prices barely moved.
 
 **GitHub's timer did fire 9 December's three alarm tries, 13½ to 15 hours late** (18:54, 22:43 and
 01:06 Berlin). The morning check started the alarm at 08:06 on the 10th, and its email arrived at 08:07.
+
+### Measured 10 December: the two lines read once on 2024–25 and 2026 (stage 5, step 9, last piece)
+
+**On the held-back years the lines flagged about as often as on 2023; on 2026, far more often.** One
+reading per day that ends a 28-day window, counted against the lines committed on 25 November, read
+once at `1b61ba2` with `just drift once` and nothing tuned after. 2024–25 come from `just final-score`'s
+stored runs (`9b2ed8d`, range `b4b9700`), 2026 from the replay and then the trial's record.
+
+| Readings flagged | 2023 (lines set here) | 2024–25 | 2026 |
+|---|---|---|---|
+| Range: too few prices inside the 80 % band | about 1 in 20, by construction | 39 of 704 (5.5 %) | 94 of 284 (33.1 %) |
+| Error: the average's miss over the simple rule's | about 1 in 20, by construction | 59 of 704 (8.4 %) | 43 of 284 (15.1 %) |
+
+**Where.** On 2024–25 the range flagged in April, May, August, September, November and December 2024;
+the error in March 2024 (25 of 31 readings), November 2024 and May to September 2025. On 2026 the range
+flagged mostly in March–April and September–October, and on every reading that ends on a trial day (7
+of 7, each window still mostly replayed days); the error in July–September.
+
+**What it says.** The range line holds on two years it never saw, so 2026's narrow range is not a line
+set too tight on one year: on 2026 the band misses about six times as often as on the years before.
+Why is not known; it is stated, not investigated, and nothing switches on a flag. The error line flags
+somewhat more often on 2024–25 than on 2023. **A limit on these shares:** neighbouring readings share 27
+of their 28 days, so 704 readings hold only about 25 separate windows, and flags come in runs; 5.5 %
+against 5 % says "about the same", not "the same". Rejected: moving either line after this reading
+(2024–25 would become a second 2023); reading 2024–25 from a rebuild with the trial's code first
+(decided with the user: the stored runs come from the same pipeline as 2023's, and the reading would
+not change if they matched).
+
+**Step 9 is built and measured.** The drift checks read every evening on GitHub and once here; what
+remains of stage 5 is the page's second version and the rerun from scratch.
