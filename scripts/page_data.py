@@ -78,6 +78,8 @@ KNOWN_GAPS = {                                         # why each missing day is
                   "and the evening stopped.",
     **{f"2026-12-0{d}": "No plan: the evening run was never started, because the tool that "
                         "started it had been retired." for d in range(1, 9)},
+    "2026-12-11": "No plan: the evening run was never started, because the GitHub sign-in that "
+                  "starts it was briefly unavailable.",
 }
 
 

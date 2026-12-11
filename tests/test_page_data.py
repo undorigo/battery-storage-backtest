@@ -153,6 +153,14 @@ def test_the_record_lists_every_day_with_the_plan_sent_and_why_one_is_missing():
     assert pd.isna(days.loc["2026-12-10", "earned"])                     # blank: not paid
 
 
+def test_the_evening_lost_to_a_sign_in_outage_says_so():
+    # 10 December: the routine's GitHub sign-in failed, so 11 December had no plan.
+    record = record_of({"2026-12-10": "simple rule", "2026-12-12": "average"}, paid={"2026-12-10"})
+    days = PD.trial_days(record, AT("2026-12-12 14:00"))
+    assert "sign-in" in days.loc["2026-12-11", "note"]
+    assert days.loc["2026-12-11", "note"] != PD.NO_PLAN                  # not "did not finish": it never started
+
+
 def test_an_unpaid_day_before_a_paid_one_is_said_to_lack_its_prices():
     record = record_of({"2026-11-20": "average", "2026-11-21": "simple rule", "2026-11-22": "average"},
                        paid={"2026-11-20", "2026-11-22"})
