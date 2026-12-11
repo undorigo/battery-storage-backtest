@@ -4499,14 +4499,26 @@ static one) and a legend cut short. 22 November's −38 € against a maximum of
 too small a spread to pay for the battery's losses. The hosted page was asleep, and a plain browser
 load showed only the wake button; a click woke it. Refresh: decisions.md, README, plan page (v45).
 
+### 11 December 2026
+
+**The evening of 10 December was never started; the routine now retries.** At 18:05 the routine's three
+`gh` calls in 40 seconds all got "This request was not sent to GitHub. Couldn't read or renew your saved
+GitHub sign-in just now" (HTTP 503), so 11 December has no plan. The alarm worked: it failed at 00:32,
+03:38 and 08:06 and emailed, and the morning check's own `gh` call worked at 08:06. Decided with the
+user: the routine now runs one loop that retries every 2 minutes until 18:40 Berlin, only while the
+request has not reached GitHub. Tested on a stand-in `gh` (three cases), then in the cloud at 10:25: one
+run started, outside the window, nothing written. The page gives 11 December its own reason (`450063e`;
+the test failed before the note, 442 green). Not yet seen: a real outage, and a session waiting half an
+hour for its loop.
+
 ---
 
 ### Next — next session
 
 **Stage 5: the trial runs to 18 December (step 8); the drift checks are done (step 9, 10 December);
 the page's second version has its first cut (step 10), to be refined with the user; then the rerun (step 11).** By delivery day: 20, 25, 26, 27, 29 and 30 November and 9 December on the average; 21 to 24
-November and 10 December on the simple rule; 28 November and 1 to 8 December without a plan. End 18 December.
-Headline unchanged: strict bids on LEAR **90.1 %**. 441 green.
+November and 10 December on the simple rule; 28 November, 1 to 8 December and 11 December without a plan.
+End 18 December. Headline unchanged: strict bids on LEAR **90.1 %**. 442 green.
 
 #### Recap questions
 
@@ -4522,13 +4534,14 @@ Headline unchanged: strict bids on LEAR **90.1 %**. 441 green.
 
 1. **First thing every session:** issue #1, and GitHub's run list (one `trial` run each evening near
    18:05, one `alarm` run each morning near 08:07, both `workflow_dispatch`). Expected next: 10 December
-   paid, 24 rows for each following day.
+   paid and 12 December planned on the evening of the 11th, 24 rows for each following day. If a
+   `trial` run starts after 18:07, read the routine's log: it means the new retry loop was used.
 2. The morning check starts the alarm by itself (first seen 10 December, email 08:07).
    After 18 December: decide together whether the daily run continues; nothing runs on by itself.
    If it continues, decide too whether the evening's last try moves from about 21:00 to about 23:00
    (left as it is until then, decided 10 December; see decisions.md).
 3. **The page's second version (step 10): refine the first cut with the user** (part 4 on the hosted
-   page). Look at it after tonight's commit: tomorrow's forecast should show with its range. Left out
+   page). Look at it after the next evening's commit: tomorrow's forecast should show with its range. Left out
    by decision: 2026 as a period, the alarm limits.
 4. Then the rerun, on which stage 5 closes (after the page, decided 10 December). Never commit while an evening
    runs (18:05 until its commit, up to about 23:00); pull before pushing.

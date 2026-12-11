@@ -21,8 +21,8 @@ sleep: one click on *Yes, get this app back up!* wakes it.
 
 **On trial, 19 November to 18 December 2026.** Each evening GitHub forecasts tomorrow and commits the
 plan before the day begins, so git's own timestamp shows it came first ([the record](reports/daily.csv),
-[a check each morning](../../issues/1)). It has not run without faults: nine days have no plan, eight of
-them because the job was never started from 30 November to 7 December
+[a check each morning](../../issues/1)). It has not run without faults: ten days have no plan, nine of
+them because the job was never started, from 30 November to 7 December and on 10 December
 ([what happened](docs/decisions.md)).
 
 | 1 MW / 2 MWh battery, per year | Earned | Share of the best possible |
@@ -114,7 +114,9 @@ measured on the 2026 replay; `just tomorrow` does it each evening (below).
   rows. It sends the average of the three forecasts, without price limits, because that earned the most
   on every reading; the simple rule's plan, flagged, if an input is missing. ENTSO-E has no price for
   21 November, so four days ran on the simple rule and the 28th got no plan at all. From 30 November
-  to 7 December the job was never started: the outside tool that started it had been retired.
+  to 7 December the job was never started: the outside tool that started it had been retired. On
+  10 December it was not started either: the routine's GitHub sign-in was briefly down, so it now
+  retries until 18:40.
 - **Rerun from scratch.** Regenerate these numbers from a fresh copy with freshly pulled data. ENTSO-E
   revises old data, so small differences are possible.
 - **Watch for drift.** Flag when forecasts or ranges start missing more than usual. Each evening
@@ -275,7 +277,9 @@ reading. The order:
    8 December; the lost days stay empty, and a day without a plan now fails a check on GitHub, which
    sends an email; since 10 December the morning routine starts that check, because GitHub's timer
    ran it 13 to 15 hours late. On 9 December the wind and solar forecast had not arrived by the fourth
-   try, so 10 December ran on the simple rule. The page's second version and the rerun are built while
+   try, so 10 December ran on the simple rule. On the evening of the 10th the routine's GitHub sign-in
+   was briefly down, so 11 December has no plan; the routine now retries every 2 minutes until 18:40,
+   and only while the request has not reached GitHub. The page's second version and the rerun are built while
    it runs, with the forecasting code frozen.
 5. **Drift checks**, beside the trial: a flag when, over 28 days, too few prices land inside the 80 % range, or the
    error drifts above its usual margin over the simple rule. Thresholds set on 2023 alone. They read the trial's

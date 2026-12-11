@@ -1335,3 +1335,23 @@ dropped, the average's earnings booked on a simple-rule day, and no plan chart o
 Seen in a browser, locally and hosted. The record shows 22 November earning −38 € against a maximum
 of 0 €. That is not a bug: prices moved only from 186 to 237 €, too little to pay for the energy a
 battery loses, so the best plan stood still while the simple rule, expecting more, traded and lost.
+
+### Found 11 December: the evening of the 10th was never started, so the routine now retries (stage 5, step 8)
+
+**11 December has no plan.** At 18:05 on 10 December the evening routine fired on time, but each of its
+three calls got "This request was not sent to GitHub. Couldn't read or renew your saved GitHub sign-in just
+now. Retry shortly. (HTTP 503)": the sign-in that Claude's cloud keeps for GitHub was briefly unavailable.
+The three tries fell within 40 seconds, then the routine stopped as told and sent a push notification,
+which does not reach the user. The alarm failed at 00:32, 03:38 and 08:06 (the last started by the morning
+check, whose own `gh` call worked), and emailed. The day cannot be recovered: a start now would plan the
+12th, on the simple rule, before its wind and solar forecast exists.
+
+**Decided with the user: the routine retries until 18:40 Berlin.** One shell loop calls `gh` every 2
+minutes, but only while the answer says the request was not sent to GitHub, so a retry cannot start a
+second run; any answer from GitHub itself stops it at once. 18:40 leaves the evening its window (a start
+must fall between 18:00 and 19:59) and its hourly tries. Tested here against a stand-in `gh` (two outages
+then accepted; a refusal; still failing at 18:40), then in the cloud at 10:25: one run started
+(48753882969), outside the window, so it did nothing. Not tested: a real outage, and a cloud session
+waiting half an hour for its loop. Rejected: a second, backup routine later in the evening (more machinery
+for a fault that lasted minutes). The page now gives 11 December its own reason.
+
