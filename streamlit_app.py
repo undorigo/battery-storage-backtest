@@ -19,6 +19,8 @@ Run it with `just page`.
 
 from __future__ import annotations
 
+from functools import partial
+
 import altair as alt
 import pandas as pd
 import streamlit as st
@@ -141,6 +143,8 @@ h2 { letter-spacing: -.025em; font-weight: 620 !important; }
 dl.facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px 44px; margin: 6px 0 0; padding: 0; }
 .facts dt { font: 12px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--lime); margin-bottom: 4px; }
 .facts dd { margin: 0; color: var(--ink-2); line-height: 1.6; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 4px; font: 11.5px var(--mono); }
+.chips i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
 .st-key-dayout [data-testid="stMetricValue"] { font: 500 28px/1.2 var(--mono); letter-spacing: -.02em; }
 .gauge { margin: 34px 0 30px; }
 .g-head { display: flex; justify-content: space-between; gap: 12px; font: 12px var(--mono);
@@ -614,13 +618,13 @@ with halves.expander("Show every day as a dot"):
 
 
 # ── Part 3: explore a day ─────────────────────────────────────────────────────
-# The playground.  The chosen day lives in session state, so the examples can set
-# it; a day outside the chosen period is reset to an ordinary one, because the date
-# box refuses a value outside its range.
+# The playground.  The chosen day lives in session state, so the calendar, the
+# examples and the arrows can all set it; a day outside the chosen period is reset
+# to an ordinary one, because the date box refuses a value outside its range.
 
 intro("explore", "3 · Explore a day", "Any day, its plan against the best plan",
       "Pick a day. Compare the hours the battery bought and sold in with the hours it should "
-      "have.")
+      "have. The calendar shows where the money was lost: click any square to open that day.")
 
 prices = page.loc[page.split == split]
 EXAMPLES = {
@@ -640,10 +644,80 @@ def start_from(examples: dict) -> None:
         st.session_state.day = examples[st.session_state.start].date()
 
 
+def step(by: int) -> None:
+    """One day back or on, never past the period's ends."""
+    st.session_state.day = min(max(st.session_state.day + pd.Timedelta(days=by).to_pytimedelta(),
+                                   first), last)
+    st.session_state.start = None                               # the pill no longer names the day
+
+
+def open_clicked(key: str) -> None:
+    """A square clicked in the calendar opens its day."""
+    clicked = st.session_state[key]["selection"].get("pick", [])
+    if clicked:
+        st.session_state.day = pd.Timestamp(clicked[0]["date"]).date()
+        st.session_state.start = None
+
+
+# The calendar: one square per delivery day, a gap row between years, Monday on
+# top.  Drawn on plain number axes rather than dates, so the layout is the page's
+# own.  Lighter means more euros left on the table by the three averaged, the
+# plan the day below shows; the steps cut the days roughly into quarters, and the
+# lightest is the tail.  The day on show is ringed in lime, the frame's colour.
+
+STEPS = [2, 5, 15, 40]                                          # € left on the table that day
+BLUES = ["#15233a", "#1b3a66", "#245a9e", "#3a86dc", "#a6ccff"]
+KEYS = ["under 2 €", "2 to 5", "5 to 15", "15 to 40", "40 € or more"]
+
+
+def calendar(days: pd.DataFrame, chosen: pd.Timestamp) -> alt.LayerChart:
+    when = days.index
+    first_year = when.year.min()
+    cells = pd.DataFrame({
+        "date": when.strftime("%Y-%m-%d"), "label": [f"{d:%a} {d.day} {d:%b %Y}" for d in when],
+        "left": (days.ceiling - days.average).to_numpy(), "earned": days.average.to_numpy(),
+        "most": days.ceiling.to_numpy(),
+        "col": (when.dayofyear - 1 + pd.to_datetime(when.year.astype(str) + "-01-01").weekday) // 7,
+        "row": when.weekday + 8 * (when.year - first_year)})       # 8: seven days and a gap
+    cells["step"] = pd.cut(cells.left, [-1, *STEPS, float("inf")], labels=KEYS, right=False).astype(str)
+    cells["col2"], cells["row2"] = cells.col + 0.84, cells.row + 0.84
+    rows = 8 * when.year.nunique() - 1
+    x = alt.X("col:Q", axis=None, scale=alt.Scale(domain=[-2.4, 54]))
+    y = alt.Y("row:Q", axis=None, scale=alt.Scale(domain=[-1.4, rows], reverse=True))
+    months = cells.loc[when.day == 1].assign(row=lambda c: 8 * (c.date.str[:4].astype(int) - first_year) - .55,
+                                             text=lambda c: pd.to_datetime(c.date).dt.strftime("%b"))
+    years = pd.DataFrame({"col": -2.3, "row": [8 * i + 3.4 for i in range(when.year.nunique())],
+                          "text": [str(first_year + i) for i in range(when.year.nunique())]})
+    pick = alt.selection_point(name="pick", fields=["date"], on="click")
+    squares = alt.Chart(cells).mark_rect(cornerRadius=2, cursor="pointer").encode(
+        x=x, x2="col2", y=y, y2="row2",
+        color=alt.Color("step:N", legend=None, scale=alt.Scale(domain=KEYS, range=BLUES)),
+        tooltip=[alt.Tooltip("label:N", title="day"),
+                 alt.Tooltip("left:Q", title="left on the table, €", format=",.0f"),
+                 alt.Tooltip("earned:Q", title="three averaged earned, €", format=",.0f"),
+                 alt.Tooltip("most:Q", title="the maximum, €", format=",.0f")]).add_params(pick)
+    ring = alt.Chart(cells.loc[cells.date == chosen.strftime("%Y-%m-%d")]).mark_rect(
+        fill=None, stroke=C["lime"], strokeWidth=2, cornerRadius=2).encode(x=x, x2="col2", y=y, y2="row2")
+    labels = alt.Chart(pd.concat([months, years])).mark_text(
+        align="left", baseline="middle", fontSize=11, color="#a3a9b4").encode(x=x, y=y, text="text:N")
+    return alt.layer(squares, ring, labels).properties(height=rows * 18 + 30)
+
+
+chips = "".join(f'<span><i style="background:{c}"></i>{k}</span>' for c, k in zip(BLUES, KEYS))
+with card("calendar", f"Every day of {label.split(':')[0]}: what the three averaged left on the table",
+          f'Lighter: more euros lost against the maximum. Click a day to open it below. '
+          f'<span class="chips">{chips}</span>'):
+    where = f"calendar-{split}-{st.session_state.day}"           # new each day, so a square clicks again
+    draw(st, calendar(period, pd.Timestamp(st.session_state.day)), key=where,
+         on_select=partial(open_clicked, where), selection_mode="pick")
+
 st.segmented_control("Start from", list(EXAMPLES), key="start", on_change=start_from,
                      args=(EXAMPLES,))
-day = pd.Timestamp(st.date_input("or pick any day", min_value=first, max_value=last,
-                                 key="day", format="DD.MM.YYYY"))
+with st.container(horizontal=True, vertical_alignment="bottom", key="stepper"):
+    day = pd.Timestamp(st.date_input("or pick any day", min_value=first, max_value=last,
+                                     key="day", format="DD.MM.YYYY", width=220))
+    st.button("←", on_click=step, args=(-1,), disabled=day.date() == first, help="The day before")
+    st.button("→", on_click=step, args=(1,), disabled=day.date() == last, help="The day after")
 
 one = one_day(day)
 row = daily.loc[day]

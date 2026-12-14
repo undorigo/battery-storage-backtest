@@ -90,6 +90,17 @@ def test_the_example_days_open_in_explore_a_day():
     assert f"{shown.day} {shown.strftime('%B %Y')}" in named          # the day Part 2 describes
 
 
+def test_the_arrows_step_one_day_and_stop_at_the_ends():
+    page = _run(date(2024, 1, 2))                                   # the test years' second day
+    arrow = {b.label: b for b in page.button}
+    arrow["←"].click().run()
+    arrow = {b.label: b for b in page.button}
+    assert page.date_input[0].value == date(2024, 1, 1)
+    assert arrow["←"].disabled                                      # no day before the period
+    arrow["→"].click().run()
+    assert page.date_input[0].value == date(2024, 1, 2)
+
+
 def test_no_sentence_names_the_same_share_twice():
     assert not re.search(r"(\d+%) (?:to|and) \1", _text(_run()))    # "97% to 97%"
 
