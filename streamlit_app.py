@@ -142,6 +142,26 @@ dl.facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px 44px;
 .facts dt { font: 12px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--lime); margin-bottom: 4px; }
 .facts dd { margin: 0; color: var(--ink-2); line-height: 1.6; }
 .st-key-dayout [data-testid="stMetricValue"] { font: 500 28px/1.2 var(--mono); letter-spacing: -.02em; }
+.gauge { margin: 34px 0 30px; }
+.g-head { display: flex; justify-content: space-between; gap: 12px; font: 12px var(--mono);
+          text-transform: uppercase; letter-spacing: .12em; color: var(--ink-2); margin-bottom: 12px; }
+.g-head b { color: #fff; font-weight: 500; }
+.g-body { display: flex; align-items: center; gap: 5px; }
+.g-cell { flex: 1; padding: 5px; border: 1.5px solid rgba(220,230,255,.3); border-radius: 12px; }
+.g-nub { width: 8px; height: 24px; border-radius: 0 5px 5px 0; background: rgba(220,230,255,.3); }
+.g-track { position: relative; height: 48px; border-radius: 7px; background: rgba(220,230,255,.04); }
+.g-track::after {                              /* cut the charge into ten cells */
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 3px), var(--page) calc(10% - 3px) 10%); }
+.g-fill { position: absolute; inset: 0 auto 0 0; border-radius: 7px;
+          background: linear-gradient(180deg, rgba(255,255,255,.12), transparent 55%), var(--lear); animation: charge 1.8s cubic-bezier(.2,.7,.2,1) .3s both; }
+@keyframes charge { from { width: 0; } }
+.g-label { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); z-index: 3;
+            font: 600 15px var(--mono); color: #fff; white-space: nowrap;
+            background: #a4431c; padding: 3px 9px; border-radius: 5px; }
+.g-tick { position: absolute; top: -10px; bottom: -10px; border-left: 2px dashed var(--muted); z-index: 3; }
+.g-tick i { position: absolute; top: calc(100% + 6px); right: 6px; white-space: nowrap;
+            font: normal 12px var(--mono); color: var(--muted); }
 ul.limits { list-style: none; padding: 0; margin: 0; }
 ul.limits li { display: grid; grid-template-columns: 250px 1fr; gap: 6px 40px; padding: 15px 0;
                border-bottom: 1px solid var(--line); color: var(--ink-2); margin: 0; }
@@ -332,6 +352,20 @@ with st.container(key="readout"):
                                f"a year · {kept['naive (field)']:.1%} of the maximum"]):
         col.metric(SHORT[key], eur(test[key]), help=HELP[key])
         col.caption(note)
+
+# The same share drawn as a battery's charge: full is the maximum.  It fills from
+# empty, as a bar starts at zero, so 90 % looks like 90 %.  The tick marks where no
+# forecast lands, the yardstick a forecast has to beat.
+
+ours, naive = kept["bids strict"], kept["naive (field)"]
+st.html(
+    f'<div class="gauge" role="img" aria-label="Our forecast kept {ours:.1%} of the maximum; '
+    f'with no forecast, {naive:.1%}."><div class="g-head"><span>Our forecast kept, 2024–25</span>'
+    f'<span>full = <b>the maximum</b>, {eur(test.ceiling)} a year</span></div>'
+    f'<div class="g-body"><div class="g-cell"><div class="g-track">'
+    f'<div class="g-fill" style="width:{ours:.2%}"></div><b class="g-label">Our forecast · {ours:.1%}</b>'
+    f'<span class="g-tick" style="left:{naive:.2%}"><i>No forecast · {naive:.1%}</i></span>'
+    f'</div></div><div class="g-nub"></div></div></div>')
 
 
 # ── Method ────────────────────────────────────────────────────────────────────
