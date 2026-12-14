@@ -279,8 +279,10 @@ reading. The order:
    ran it 13 to 15 hours late. On 9 December the wind and solar forecast had not arrived by the fourth
    try, so 10 December ran on the simple rule. On the evening of the 10th the routine's GitHub sign-in
    was briefly down, so 11 December has no plan; the routine now retries every 2 minutes until 18:40,
-   and only while the request has not reached GitHub. The page's second version and the rerun are built while
-   it runs, with the forecasting code frozen.
+   and only while the request has not reached GitHub. 12 December ran on the simple rule as well: one
+   model also reads the day before's wind and solar forecast, and 11 December's was still missing at
+   the last try. The page's second version and the rerun are built while it runs, with the forecasting
+   code frozen.
 5. **Drift checks**, beside the trial: a flag when, over 28 days, too few prices land inside the 80 % range, or the
    error drifts above its usual margin over the simple rule. Thresholds set on 2023 alone. They read the trial's
    rows and live in their own file, so the frozen code stays frozen. **Reading since 30 November** (`just

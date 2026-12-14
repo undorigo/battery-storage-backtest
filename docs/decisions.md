@@ -1355,3 +1355,26 @@ then accepted; a refusal; still failing at 18:40), then in the cloud at 10:25: o
 waiting half an hour for its loop. Rejected: a second, backup routine later in the evening (more machinery
 for a fault that lasted minutes). The page now gives 11 December its own reason.
 
+**Corrected 14 December: the fault was GitHub's, not Claude's cloud.** GitHub's status page lists "Disruption
+with some GitHub services" from 18:04 to 18:17 Berlin on 10 December, in which about half of all OAuth token
+requests failed, mitigated by a database failover; Claude's status page lists nothing then. The routine's
+three tries, 18:07 to 18:08, fell inside it. So the sentence above, that the sign-in Claude's cloud keeps
+was unavailable, is wrong about where; the error text and the decision stand, and the loop, retrying to
+18:40, would have outlasted those 13 minutes. Since then it has started the job on its first try three
+evenings running (18:05:29, 18:05:35, 18:05:59 on 11 to 13 December).
+
+### Found 14 December: 12 December fell back for want of the day before's wind and solar (stage 5, step 8)
+
+**A new reason for the simple rule.** The evening of 11 December tried four times, 18:06 to 21:10, and
+sent the simple rule for the 12th with "LEAR: clue missing, first renew_d1_h00": LEAR reads the wind and
+solar forecast of the day before as well as of the day itself, and 11 December's was missing from its
+first hour on. The tree and the line, which read only the day's own, had their inputs and ran, so their
+earnings are filled for the 12th. That evening was the first after a lost one, so 11 December's forecast
+had never been fetched the evening before; but each evening fetches the last two weeks afresh, and
+ENTSO-E has all 96 quarter-hours of the 11th now, so ENTSO-E publishing late is the likely cause, as with
+10 December's forecast. Not confirmed: the run's log needs a GitHub sign-in, and ENTSO-E's news page would
+not load for an automated reader. The page now says "Yesterday's wind and solar forecast, which one of the
+models needs, was missing." instead of its catch-all. Nothing else changes before 18 December; the
+forecasting code stays frozen. 12 December paid −18.7 EUR against a best possible of 3.4 EUR, a day too
+flat to trade, like 22 November.
+

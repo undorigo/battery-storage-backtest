@@ -4511,14 +4511,30 @@ run started, outside the window, nothing written. The page gives 11 December its
 the test failed before the note, 442 green). Not yet seen: a real outage, and a session waiting half an
 hour for its loop.
 
+### 14 December 2026
+
+**Status check: the flow runs; one cause corrected, one new fallback explained.** The evening routine's
+new loop started the job on its first try on 11, 12 and 13 December (18:05:29, :35, :59); every evening
+committed before midnight; the morning check and the alarm ran each day near 08:07, the alarm green since
+the 12th. The 10 December failure was GitHub's, not Claude's cloud: GitHub lists a disruption 18:04 to
+18:17 Berlin in which about half of all OAuth token requests failed, and Claude's status page lists
+nothing then (decisions.md corrected, with a dated note). 12 December fell back to the simple rule for a
+new reason: LEAR also reads the day before's wind and solar forecast, and 11 December's was missing from
+18:06 to 21:10; ENTSO-E has all of it now, so a late publication is likely, not confirmed (the run's log
+needs a sign-in). The page now says so in plain words (`cc51d57`; the test failed before, 443 green).
+Paid: 10 December 38 of 53 EUR (simple rule), 12 December −18.7 of 3.4 EUR (a flat day), 13 December 85
+of 92 EUR (93 %). Drift to 13 December: coverage 0.6696, flagged, as before. GitHub's webhooks were slow
+on 13 December 20:13 to 22:00, after that evening's commit; no effect.
+
 ---
 
 ### Next — next session
 
 **Stage 5: the trial runs to 18 December (step 8); the drift checks are done (step 9, 10 December);
-the page's second version has its first cut (step 10), to be refined with the user; then the rerun (step 11).** By delivery day: 20, 25, 26, 27, 29 and 30 November and 9 December on the average; 21 to 24
-November and 10 December on the simple rule; 28 November, 1 to 8 December and 11 December without a plan.
-End 18 December. Headline unchanged: strict bids on LEAR **90.1 %**. 442 green.
+the page's second version has its first cut (step 10), to be refined with the user; then the rerun (step 11).** By delivery day: 20, 25, 26, 27, 29 and 30 November and 9, 13 and 14 December on the average; 21 to 24
+November, 10 and 12 December on the simple rule; 28 November, 1 to 8 December and 11 December without a
+plan. End 18 December. Headline unchanged: strict bids on LEAR
+**90.1 %**. 443 green.
 
 #### Recap questions
 
@@ -4533,8 +4549,9 @@ End 18 December. Headline unchanged: strict bids on LEAR **90.1 %**. 442 green.
 #### Then, in order
 
 1. **First thing every session:** issue #1, and GitHub's run list (one `trial` run each evening near
-   18:05, one `alarm` run each morning near 08:07, both `workflow_dispatch`). Expected next: 10 December
-   paid and 12 December planned on the evening of the 11th, 24 rows for each following day. If a
+   18:05, one `alarm` run each morning near 08:07, both `workflow_dispatch`). Expected next: 14 December
+   paid and 15 December planned on the evening of the 14th, 24 rows for each following day; the last
+   evening is 17 December, planning the 18th. If a
    `trial` run starts after 18:07, read the routine's log: it means the new retry loop was used.
 2. The morning check starts the alarm by itself (first seen 10 December, email 08:07).
    After 18 December: decide together whether the daily run continues; nothing runs on by itself.
