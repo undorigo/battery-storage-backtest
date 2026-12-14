@@ -436,30 +436,41 @@ adding = card(
     f"({lost.max():,.0f} €). Prices that month averaged {month.mean():.0f} € per MWh, against "
     f"{prices_all.mean():.0f} over the whole period.")
 
-running = period[FOCUS].cumsum().reset_index().melt("day", var_name="key", value_name="euros")
+# The lines are named where they end, so no legend.  Hovering reads one day across
+# all four: a column of invisible one-day strips catches the pointer anywhere in
+# the plot, and its tooltip carries every total and the gap to the maximum.
+
+wide = period[FOCUS].cumsum()
+running = wide.reset_index().melt("day", var_name="key", value_name="euros")
 running["way"] = running.key.map(SHORT)
 order = [SHORT[k] for k in FOCUS]
 colours = alt.Scale(domain=order, range=[TONE[k] for k in FOCUS])
 lines = alt.Chart(running).encode(
     x=alt.X("day:T", title=None),
     y=alt.Y("euros:Q", title="earned so far, €", axis=alt.Axis(format=",.0f")),
-    color=alt.Color("way:N", sort=order, title=None, legend=alt.Legend(orient="top"),
-                    scale=colours),
+    color=alt.Color("way:N", sort=order, legend=None, scale=colours),
     strokeDash=alt.StrokeDash("way:N", sort=order, legend=None,
                               scale=alt.Scale(domain=order, range=[[6, 4], [1, 0], [1, 0], [1, 0]])))
-hover = alt.selection_point(fields=["day"], nearest=True, on="pointerover", empty=False)
+strips = wide.rename(columns=SHORT).assign(                     # one row per day, all four ways
+    gap=wide.ceiling - wide.average,
+    until=wide.index.to_series().shift(-1).fillna(wide.index[-1])).reset_index()   # not past the data
+hover = alt.selection_point(fields=["day"], on="pointerover", empty=False, clear="pointerout")
 chart2 = alt.layer(
+    alt.Chart(strips).mark_rule(color=C["soft"], strokeDash=[2, 3]).encode(
+        x="day:T", opacity=alt.condition(hover, alt.value(0.7), alt.value(0))),
     lines.mark_line(strokeWidth=2),
-    lines.mark_point(size=60, filled=True).encode(
-        opacity=alt.condition(hover, alt.value(1), alt.value(0)),
-        tooltip=[alt.Tooltip("day:T", title="day", format="%d %b %Y"),
-                 alt.Tooltip("way:N", title="way"),
-                 alt.Tooltip("euros:Q", title="earned so far, €", format=",.0f")]
-    ).add_params(hover),
+    lines.mark_point(size=55, filled=True).encode(
+        opacity=alt.condition(hover, alt.value(1), alt.value(0))),
     alt.Chart(running.loc[running.day == running.day.max()]).mark_text(align="left", dx=6).encode(
         x="day:T", y="euros:Q", text="way:N",
         color=alt.Color("way:N", sort=order, legend=None, scale=colours)),
-).properties(height=380, padding={"left": 5, "top": 5, "bottom": 5, "right": 160})
+    alt.Chart(strips).mark_rect(opacity=0).encode(               # the hover catchers
+        x="day:T", x2="until:T", y=alt.datum(0), y2=alt.datum(float(wide.ceiling.iloc[-1])),
+        tooltip=[alt.Tooltip("day:T", title="earned up to", format="%d %b %Y"),
+                 *[alt.Tooltip(f"{SHORT[k]}:Q", title=f"{SHORT[k]}, €", format=",.0f") for k in FOCUS],
+                 alt.Tooltip("gap:Q", title="averaged left behind, €", format=",.0f")]
+    ).add_params(hover),
+).properties(height=380, padding={"left": 5, "top": 5, "bottom": 5, "right": 150})
 draw(adding, chart2)
 
 
