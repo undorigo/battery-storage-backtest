@@ -181,7 +181,8 @@ def test_days_after_the_last_plan_count_as_missing_up_to_today_only():
 @pytest.mark.parametrize("why, says", [
     ("input missing: wind onshore 0/96, wind offshore 0/96, solar 0/96", "wind and solar"),
     ("input missing: price 0/96", "price"),
-    ("tree: input missing, first price_lag_48h; LEAR: clue missing, first price_d2_h00", "price")])
+    ("tree: input missing, first price_lag_48h; LEAR: clue missing, first price_d2_h00", "price"),
+    ("LEAR: clue missing, first renew_d1_h00", "Yesterday's wind and solar forecast")])   # 12 December
 def test_a_fallbacks_reason_is_said_in_plain_words(why, says):
     plain = PD.reason(why)
     assert says in plain and "0/96" not in plain and "lag" not in plain

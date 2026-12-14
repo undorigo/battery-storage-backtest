@@ -118,6 +118,8 @@ def reason(why: str) -> str:
         return "ENTSO-E had not published the wind and solar forecast by the evening's last try."
     if "price" in why:
         return "ENTSO-E had not published a price the forecasts need."
+    if "renew_d1" in why:                               # LEAR reads yesterday's forecast too
+        return "Yesterday's wind and solar forecast, which one of the models needs, was missing."
     return "An input the forecasts need was missing."
 
 
