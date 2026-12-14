@@ -1,0 +1,22 @@
+# ── The page's look ───────────────────────────────────────────────────────────
+# Dark only (decided 14 December 2026): one palette to design and check.  Lime is
+# the frame's colour, never a series': logo, section labels, links, the chosen
+# button.  The data keeps its own colours, set in streamlit_app.py.  System fonts,
+# so no visitor's browser asks a font server for anything.
+
+[theme]
+base = "dark"
+primaryColor = "#c6f04b"                 # lime: the frame, not the data
+backgroundColor = "#0a0c10"
+secondaryBackgroundColor = "#151922"     # inputs and the date picker
+textColor = "#eceef2"
+linkColor = "#c6f04b"
+borderColor = "#252a35"
+font = "system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+codeFont = "ui-monospace, SF Mono, JetBrains Mono, Menlo, Consolas, monospace"
+baseRadius = "0.6rem"
+buttonRadius = "full"                    # pill buttons, as on the demand page
+showWidgetBorder = true
+
+[client]
+toolbarMode = "minimal"                  # no developer menu for visitors

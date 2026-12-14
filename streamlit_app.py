@@ -11,6 +11,8 @@ First the money, in euros.  Then what earns it: the order of the hours, not the 
 price, shown across every day.  Then one day to explore, where that can be seen.  A
 fourth part shows the same forecast running for real each evening, and its record.
 Words follow the plain-language rule: the everyday word first, the term in brackets.
+The look lives in two places: colours and fonts in `.streamlit/config.toml`, the frame
+(top bar, section labels, cards) in `STYLE` below.
 
 Run it with `just page`.
 """
@@ -24,7 +26,7 @@ import streamlit as st
 from scripts import page_data as PD                     # part 4: what the daily record says
 from src import config as cfg
 
-st.set_page_config(page_title="Battery day-ahead backtest", page_icon="🔋", layout="centered")
+st.set_page_config(page_title="Battery day-ahead backtest", page_icon="🔋", layout="wide")
 
 
 # ── Names, explanations and colours ───────────────────────────────────────────
@@ -32,8 +34,9 @@ st.set_page_config(page_title="Battery day-ahead backtest", page_icon="🔋", la
 # table.  Each name a visitor meets carries an explanation behind a "?", because a
 # reader who has forgotten what "our forecast" is should not have to scroll back.
 # Colour follows the entity, never its rank: our forecast (LEAR) is orange
-# everywhere, the three averaged blue, the maximum dark ink and dashed, no forecast
-# grey.  Blue and orange pass the colour-vision checks in both themes (31 Oct).
+# everywhere, the three averaged blue, the maximum white and dashed, no forecast
+# grey.  Lime belongs to the page's frame, never to a series.  Dark only, set in
+# .streamlit/config.toml (14 Dec); blue and orange passed the colour-vision check.
 
 NAMES = {
     "ceiling": "The maximum (prices known in advance)",
@@ -67,17 +70,122 @@ HELP = {
                      "Monday). The standard yardstick in this field.",
 }
 
-LIGHT = {"ink": "#0b0b0b", "soft": "#52514e", "muted": "#898781", "average": "#2a78d6",
-         "lear": "#eb6834"}
-DARK = {"ink": "#ffffff", "soft": "#c3c2b7", "muted": "#898781", "average": "#3987e5",
-        "lear": "#d95926"}
-theme = getattr(st.context, "theme", None)
-C = DARK if theme is not None and theme.type == "dark" else LIGHT   # the viewer's own theme
+C = {"ink": "#ffffff", "soft": "#c3c2b7", "muted": "#898781", "average": "#3987e5",
+     "lear": "#d95926", "lime": "#c6f04b"}
 
 FOCUS = ["ceiling", "bids strict", "average", "naive (field)"]     # the four the story follows
 TONE = {"ceiling": C["ink"], "bids strict": C["lear"], "average": C["average"],
         "naive (field)": C["muted"]}
 MIN_CEILING = 25.0          # EUR: below this, a day's share of the maximum is noise
+
+
+# ── The frame ─────────────────────────────────────────────────────────────────
+# Streamlit draws the widgets; this block only dresses them, so every number stays
+# in an element the tests can read.  Elements are found by Streamlit's test ids
+# and by `st-key-…` classes, which a container's `key` adds.  Lime marks the frame:
+# labels, links, the chosen button.  Motion stops for visitors who ask for less.
+
+STYLE = """<style>
+:root { --page:#0a0c10; --surface:#10131a; --ink-2:#a3a9b4; --line:rgba(220,230,255,.09);
+        --lime:#c6f04b; --lear:#d95926; --avg:#3987e5; --muted:#898781;
+        --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace; }
+header[data-testid="stHeader"] { background: transparent; }
+[data-testid="stMainBlockContainer"] { max-width: 1100px; padding-top: 1.4rem; position: relative; }
+[data-testid="stMainBlockContainer"]::before {               /* a faint glow and dot grid up top */
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 900px; z-index: -1; pointer-events: none;
+  background: radial-gradient(640px 320px at 28% 220px, rgba(198,240,75,.07), transparent 70%),
+              radial-gradient(rgba(220,230,255,.07) 1px, transparent 1.2px) 0 0 / 22px 22px;
+  mask-image: linear-gradient(to bottom, #000 30%, transparent 100%); }
+h1 { font-size: clamp(38px, 5.4vw, 58px) !important; line-height: 1.04 !important;
+     letter-spacing: -.035em; font-weight: 650 !important; padding-top: 0 !important; }
+h2 { letter-spacing: -.025em; font-weight: 620 !important; }
+.eyebrow { font: 12px var(--mono); text-transform: uppercase; letter-spacing: .16em; color: var(--lime); margin: 0; }
+.lede { font-size: 19px; line-height: 1.55; color: var(--ink-2); max-width: 700px; margin: 0; }
+.lede strong { color: #fff; font-weight: 550; }
+.meta { font: 12.5px var(--mono); color: var(--ink-2); margin: 0; }
+.meta span + span::before { content: "·"; margin: 0 10px; color: #5d636e; }
+
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 16px;
+       padding: 0 0 16px; border-bottom: 1px solid var(--line); margin-bottom: 40px; }
+.brand { display: flex; align-items: center; gap: 10px; color: #fff !important; text-decoration: none !important; }
+.brand img { width: 28px; height: 24px; flex: none; }
+.brand b { font: 600 13px var(--mono); letter-spacing: .18em; }
+.brand span { font: 13px var(--mono); color: var(--ink-2); }
+.bar nav { display: flex; gap: 22px; font: 12.5px var(--mono); }
+.bar nav a { color: var(--ink-2) !important; text-decoration: none !important; }
+.bar nav a:hover { color: #fff !important; }
+@media (max-width: 820px) { .bar nav a:not(.gh), .brand span { display: none; } }
+
+.live { display: inline-flex; align-items: center; gap: 9px; font: 12.5px var(--mono); color: #fff !important;
+        text-decoration: none !important; border: 1px solid rgba(198,240,75,.35);
+        background: rgba(198,240,75,.07); border-radius: 999px; padding: 5px 14px; }
+.live:hover { border-color: rgba(198,240,75,.7); }
+.live i { width: 7px; height: 7px; border-radius: 50%; background: var(--lime); animation: pulse 2.2s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(198,240,75,.55); } 70%, 100% { box-shadow: 0 0 0 9px rgba(198,240,75,0); } }
+
+.st-key-readout { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 14px 0 6px; }
+.st-key-readout [data-testid="stColumn"] + [data-testid="stColumn"] { border-left: 1px solid var(--line); padding-left: 24px; }
+.st-key-readout [data-testid="stMetricLabel"] p { font: 12px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--ink-2); }
+.st-key-readout [data-testid="stMetricValue"] { font: 500 clamp(34px, 4.4vw, 48px)/1.15 var(--mono); letter-spacing: -.03em; }
+.st-key-readout [data-testid="stColumn"]:nth-child(2) [data-testid="stMetricValue"] { color: var(--lear); }
+.st-key-readout [data-testid="stColumn"]:nth-child(3) [data-testid="stMetricValue"] { color: var(--muted); }
+
+[class*="st-key-intro-"] { margin-top: 84px; padding-top: 26px; border-top: 1px solid var(--line); }
+[class*="st-key-intro-"] [data-testid="stMarkdownContainer"] p { color: var(--ink-2); }
+[class*="st-key-intro-"] [data-testid="stMarkdownContainer"] strong { color: #fff; }
+[class*="st-key-card-"] { background: var(--surface); border-color: var(--line) !important; border-radius: 12px !important; }
+.card-title { font-weight: 600; font-size: 16px; color: #fff; }
+.card-sub { font-size: 13.5px; color: var(--ink-2); margin-top: 2px; }
+
+[class*="st-key-intro-"] h2 { padding-top: .4rem !important; }
+dl.facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px 44px; margin: 6px 0 0; padding: 0; }
+.facts dt { font: 12px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--lime); margin-bottom: 4px; }
+.facts dd { margin: 0; color: var(--ink-2); line-height: 1.6; }
+.st-key-dayout [data-testid="stMetricValue"] { font: 500 28px/1.2 var(--mono); letter-spacing: -.02em; }
+ul.limits { list-style: none; padding: 0; margin: 0; }
+ul.limits li { display: grid; grid-template-columns: 250px 1fr; gap: 6px 40px; padding: 15px 0;
+               border-bottom: 1px solid var(--line); color: var(--ink-2); margin: 0; }
+ul.limits li strong { color: #fff; font-weight: 600; }
+.foot { margin-top: 90px; padding: 24px 0 40px; border-top: 1px solid var(--line); font-size: 13.5px;
+        color: var(--ink-2); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px 40px; }
+.foot p { margin: 0 0 6px; }
+.foot a { color: var(--lime); }
+@media (max-width: 720px) { .facts, ul.limits li { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>"""
+
+SVG = ("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 24'>"   # a battery holding a price curve
+       "<rect x='1' y='3.5' width='22.5' height='17' rx='4.5' fill='none' stroke='%23c6f04b' "
+       "stroke-opacity='.45' stroke-width='1.6'/><rect x='24.6' y='9' width='2.6' height='6' rx='1.2' "
+       "fill='%23c6f04b' fill-opacity='.45'/><path d='M5 15.6c1.5 0 2-5.4 3.6-5.4s1.6 3.2 3.1 3.2 "
+       "1.8-4.8 3.3-4.8 1.8 7 3.5 7' fill='none' stroke='%23c6f04b' stroke-width='1.9' "
+       "stroke-linecap='round' stroke-linejoin='round'/></svg>")
+LOGO = f'<img src="data:image/svg+xml,{SVG}" alt="">'          # st.html strips inline <svg>
+REPO = "https://github.com/undorigo/battery-storage-backtest"
+
+
+def intro(anchor: str, eyebrow: str, title: str, text: str = "") -> None:
+    """A part's opening: its label and heading on the left, its first lines on the right."""
+    with st.container(key=f"intro-{anchor}"):
+        left, right = st.columns([5, 7], gap="large")
+        left.html(f'<p class="eyebrow">{eyebrow}</p>')
+        left.header(title, anchor=anchor)
+        if text:
+            right.markdown(text)
+
+
+def card(key: str, title: str = "", sub: str = ""):
+    """A framed panel for one chart, its takeaway as the title."""
+    box = st.container(border=True, key=f"card-{key}")
+    if title:
+        box.markdown(f'<div class="card-title">{title}</div><div class="card-sub">{sub}</div>',
+                     unsafe_allow_html=True)
+    return box
+
+
+def draw(where, chart: alt.TopLevelMixin, **kw):
+    """Draw a chart on a clear background, so the card it sits in shows through."""
+    return where.altair_chart(chart.configure(background="transparent"), width="stretch", **kw)
 
 
 # ── The data ──────────────────────────────────────────────────────────────────
@@ -179,28 +287,36 @@ def battery(hours: pd.DataFrame, shown: dict[str, tuple[str, str]] | None = None
 
 
 # ── Opening ───────────────────────────────────────────────────────────────────
+# The top bar names the project and links every part.  Then the question, the
+# answer in euros, and the three numbers it rests on, always the test years: that
+# is where the main number was fixed.  The live run gets a link here, because a
+# visitor coming back each day wants tomorrow, which sits in part 4.
 
-st.title("What is a price forecast worth to a battery?")
-st.markdown(
-    "A battery earns money by buying electricity when it is cheap and selling it when it "
-    "is dear. In Germany it must fix tomorrow's plan **by noon today**, before tomorrow's "
-    "prices are known. So it needs a forecast. We forecast the prices, plan the battery on "
-    "the forecast, and pay it at the prices that really happened.")
-st.markdown("The same forecast now also runs for real, every evening: **tomorrow's forecast is "
-            "in [part 4](#daily)**.")
-st.caption("A grid battery that can charge or discharge 1 MW for 2 hours. About a fifth of "
-           "the energy is lost between buying and selling, and wear is charged on every use. "
-           "Prices: the German day-ahead auction, hour by hour. Money before fees and taxes.")
-
-
-# ── Part 1: the money ─────────────────────────────────────────────────────────
-# Euros first, because a share means nothing until the reader knows what it is a
-# share of.  Always the test years: that is where the main number was fixed.  The
-# second number gets its own box, so the reason for it is read, not hovered over.
-
-st.header("1 · The money")
+record = PD.read_daily()                                        # part 4's record, read once
+now = PD.berlin_now()
+trial = PD.trial_days(record, now)
 test = per_year("test")
 kept = test / test.ceiling
+
+st.html(STYLE)
+st.html(f'<header class="bar"><a class="brand" href="#top" aria-label="To the top">{LOGO}'
+        '<b>BATTERY BACKTEST</b><span>/ day-ahead · DE-LU</span></a>'
+        '<nav aria-label="Parts"><a href="#method">Method</a><a href="#money">Money</a>'
+        '<a href="#order">Order</a><a href="#explore">Explore</a><a href="#daily">Live</a>'
+        f'<a href="#limits">Limits</a><a class="gh" href="{REPO}">GitHub ↗</a></nav></header>')
+st.html('<p class="eyebrow">Germany · day-ahead auction · tested on 2024–25</p>')
+st.title("What is a price forecast worth to a battery?", anchor="top")
+st.html(
+    '<p class="lede">A battery earns money by buying electricity when it is cheap and selling it '
+    'when it is dear. In Germany it must fix tomorrow\'s plan <strong>by noon today</strong>, '
+    "before tomorrow's prices are known. So it needs a forecast. We forecast the prices, plan the "
+    'battery on the forecast, and pay it at the prices that really happened.</p>')
+st.html('<p class="meta"><span>1 MW battery, 2 hours</span><span>a fifth of the energy lost '
+        'in and out</span><span>wear charged on every use</span><span>money before fees and '
+        'taxes</span></p>')
+st.html(f'<a class="live" href="#daily"><i></i>Live since {date_text(trial.index.min(), short=True)} · '
+        "tomorrow's forecast, every evening →</a>")
+
 st.markdown(
     f"**Over 2024 and 2025, our forecast earned the battery about {hundreds(test['bids strict'])} "
     f"a year.** That is {kept['bids strict']:.0%} of the most it could have earned: "
@@ -208,50 +324,57 @@ st.markdown(
     f"**the maximum**. No forecast can reach it. With no forecast at all, assuming tomorrow's "
     f"prices repeat yesterday's, the battery would have earned {hundreds(test['naive (field)'])}.")
 
-tiles = st.columns(3)
-for col, key, note in zip(tiles, ["ceiling", "bids strict", "naive (field)"],
-                          ["a year, prices known in advance",
-                           f"a year · {kept['bids strict']:.1%} of the maximum",
-                           f"a year · {kept['naive (field)']:.1%} of the maximum"]):
-    col.metric(SHORT[key], eur(test[key]), help=HELP[key])
-    col.caption(note)
+with st.container(key="readout"):
+    tiles = st.columns(3)
+    for col, key, note in zip(tiles, ["ceiling", "bids strict", "naive (field)"],
+                              ["a year, prices known in advance",
+                               f"a year · {kept['bids strict']:.1%} of the maximum",
+                               f"a year · {kept['naive (field)']:.1%} of the maximum"]):
+        col.metric(SHORT[key], eur(test[key]), help=HELP[key])
+        col.caption(note)
 
-with st.expander("How our forecasts work"):
-    st.markdown(
-        "**Our forecast** is a standard method from electricity-price research (*LEAR*). Every "
-        "day it learns from the last three years and fits its own straight-line formula for "
-        "each hour of tomorrow. It looks at recent prices, the grid operators' forecasts of "
-        "demand, wind and solar for tomorrow, the weekday and public holidays. It leaves out "
-        "inputs that do not help, and softens extreme price spikes so a few wild hours cannot "
-        "steer it.\n\n"
-        "**With price limits** means the battery only buys below, and only sells above, a "
-        "price set from the range the forecast expects. Limits stop some losing trades, but "
-        "also some good ones.\n\n"
-        "**Three forecasts averaged** adds two other models, a plain straight-line model and a "
-        "decision-tree model (*gradient boosting*), and averages the three hour by hour. Each "
-        "misses in partly different hours. Together they ranked the hours of a day better than "
-        "our forecast alone on about two days in three.\n\n"
-        "**Almost no hindsight.** Every forecast uses prices, demand forecasts and the calendar "
-        "as published before noon the day before. One input arrives later: our data source "
-        "publishes tomorrow's wind and solar forecast at about 18:00, after the auction has "
-        "closed. The grid operators make it in the morning, though, and traders buy one like it "
-        "before noon.")
 
-with st.container(border=True):
-    st.markdown(f"**Why {kept['bids strict']:.0%} and not {kept['average']:.0%}?**")
-    st.markdown(
-        "We later found a way to earn more: average three different forecasts, and send "
-        f"the plan without price limits. On the same two years it kept {kept['average']:.1%}. "
-        "But we found it **after** seeing those years' results. A method picked after seeing "
-        "the results usually looks better than it will do later. So the main number stays "
-        "the one we fixed **before** looking. From now on the daily run uses the better way, "
-        "and that will test it on new days.")
+# ── Method ────────────────────────────────────────────────────────────────────
+# Open, not folded: a reader comparing "our forecast" with "three averaged" needs
+# to know what each is before the bars below mean anything.
+
+intro("method", "Method", "How it works",
+      "Each way below plans the same battery on the same days, from a forecast made as if at "
+      "noon the day before. Every plan is then paid at the prices that really happened.")
+st.html(
+    '<dl class="facts">'
+    "<div><dt>Our forecast</dt><dd>A standard method from electricity-price research (<em>LEAR</em>). "
+    "Every day it learns from the last three years and fits its own straight-line formula for each "
+    "hour of tomorrow. It looks at recent prices, the grid operators' forecasts of demand, wind and "
+    "solar for tomorrow, the weekday and public holidays. It leaves out inputs that do not help, and "
+    "softens extreme price spikes so a few wild hours cannot steer it.</dd></div>"
+    "<div><dt>With price limits</dt><dd>The battery only buys below, and only sells above, a price "
+    "set from the range the forecast expects. Limits stop some losing trades, but also some good "
+    "ones.</dd></div>"
+    "<div><dt>Three forecasts averaged</dt><dd>Adds two other models, a plain straight-line model and "
+    "a decision-tree model (<em>gradient boosting</em>), and averages the three hour by hour. Each "
+    "misses in partly different hours. Together they ranked the hours of a day better than our "
+    "forecast alone on about two days in three.</dd></div>"
+    "<div><dt>Almost no hindsight</dt><dd>Every forecast uses prices, demand forecasts and the "
+    "calendar as published before noon the day before. One input arrives later: our data source "
+    "publishes tomorrow's wind and solar forecast at about 18:00, after the auction has closed. The "
+    "grid operators make it in the morning, though, and traders buy one like it before noon."
+    "</dd></div></dl>")
+
+
+# ── Part 1: the money ─────────────────────────────────────────────────────────
+# Euros first, because a share means nothing until the reader knows what it is a
+# share of.  The second number gets its own box, so the reason for it is read,
+# not hovered over.
+
+intro("money", "1 · The money", "How much of the maximum each way kept",
+      "We built and tuned the forecasts on the years up to 2023. 2024 and 2025 were kept aside "
+      "and used once, as the final test. Switch to 2023 to see the year the choices were made on.")
 
 PERIODS = {"2024–25: the test years": "test", "2023: the practice year": "valid"}
 label = st.segmented_control("Look closer at", list(PERIODS), default=list(PERIODS)[0])
-split = PERIODS[label or list(PERIODS)[0]]
-st.caption("We built and tuned the forecasts on the years up to 2023. 2024 and 2025 were kept "
-           "aside and used once, as the final test.")
+label = label or list(PERIODS)[0]                               # a second click clears it
+split = PERIODS[label]
 period = daily.loc[daily.split == split]
 yearly = per_year(split)
 
@@ -259,10 +382,11 @@ yearly = per_year(split)
 # differences look as large as they are.  The other ways sit in a table below,
 # technical names beside the plain ones.
 
-st.subheader("How much of the maximum each way kept")
-st.markdown("Each bar is one way of planning the battery. The longer the bar, the more of the "
-            "maximum it earned.")
 three = [k for k in FOCUS if k != "ceiling"]
+best = max(three, key=lambda k: yearly[k])                      # the takeaway names the leader
+shares = card("shares", f"{SHORT[best]} kept the most: {yearly[best] / yearly.ceiling:.1%}",
+              f"Share of the maximum, {label.split(':')[0]}. Each bar is one way of planning the "
+              "battery; the longer, the more it earned.")
 bars = pd.DataFrame({"key": three, "way": [NAMES[k] for k in three],
                      "share": [yearly[k] / yearly.ceiling for k in three],
                      "euros": [yearly[k] for k in three]})
@@ -280,14 +404,23 @@ chart1 = alt.layer(
     bar.mark_text(align="right", dx=-8, color="white", fontWeight="bold").encode(
         text=alt.Text("share:Q", format=".1%")),
 ).properties(height=150)
-st.altair_chart(chart1, width="stretch")
-
-with st.expander("All eight ways we tried, with their technical names"):
+draw(shares, chart1)
+with shares.expander("All eight ways we tried, with their technical names"):
     table = pd.DataFrame({"Way": [NAMES[k] for k in NAMES],
                           "€ a year": [eur(yearly[k]) for k in NAMES],
                           "Share of the maximum": [f"{yearly[k] / yearly.ceiling:.1%}" for k in NAMES],
                           "Technical name": [TECHNICAL[k] for k in NAMES]})
     st.dataframe(table, hide_index=True, width="stretch")
+
+with card("why"):
+    st.markdown(f"**Why {kept['bids strict']:.0%} and not {kept['average']:.0%}?**")
+    st.markdown(
+        "We later found a way to earn more: average three different forecasts, and send "
+        f"the plan without price limits. On the same two years it kept {kept['average']:.1%}. "
+        "But we found it **after** seeing those years' results. A method picked after seeing "
+        "the results usually looks better than it will do later. So the main number stays "
+        "the one we fixed **before** looking. From now on the daily run uses the better way, "
+        "and that will test it on new days.")
 
 # Chart 2: the euros adding up.  The dashed line is the maximum; the space below it
 # is money left on the table, and the month that left most is named, with its prices.
@@ -296,11 +429,12 @@ lost = (period.ceiling - period.average).groupby(period.index.to_period("M")).su
 worst = lost.idxmax()
 prices_all = page.loc[page.split == split, "price"]
 month = page.loc[(page.split == split) & (page.day.dt.to_period("M") == worst), "price"]
-st.subheader("Money adding up, day by day")
-st.markdown(f"The dashed line is the maximum. The space between it and a coloured line is money "
-            f"that way left on the table. The three forecasts averaged left most in "
-            f"**{worst.strftime('%B %Y')}** ({lost.max():,.0f} €). Prices that month averaged "
-            f"{month.mean():.0f} € per MWh, against {prices_all.mean():.0f} over the whole period.")
+adding = card(
+    "adding", "Money adding up, day by day",
+    f"The dashed line is the maximum. The space between it and a coloured line is money that way "
+    f"left on the table. The three forecasts averaged left most in <b>{worst.strftime('%B %Y')}</b> "
+    f"({lost.max():,.0f} €). Prices that month averaged {month.mean():.0f} € per MWh, against "
+    f"{prices_all.mean():.0f} over the whole period.")
 
 running = period[FOCUS].cumsum().reset_index().melt("day", var_name="key", value_name="euros")
 running["way"] = running.key.map(SHORT)
@@ -326,7 +460,7 @@ chart2 = alt.layer(
         x="day:T", y="euros:Q", text="way:N",
         color=alt.Color("way:N", sort=order, legend=None, scale=colours)),
 ).properties(height=380, padding={"left": 5, "top": 5, "bottom": 5, "right": 160})
-st.altair_chart(chart2, width="stretch")
+draw(adding, chart2)
 
 
 # ── Part 2: what earns the money ──────────────────────────────────────────────
@@ -335,12 +469,11 @@ st.altair_chart(chart2, width="stretch")
 # it holds on every day.  Halves, not quarters: a two-by-two can be read without a
 # chart.  The days are found by rule, so they stay true if the file is rebuilt.
 
-st.header("2 · What earns the money")
-st.markdown("**Getting the order of the hours right earns the money. Getting the price right "
-            "barely matters.**")
-st.markdown("The battery buys in a day's cheapest hours and sells in its dearest. So a forecast "
-            "only has to say *which* hours those are, not how high the prices will be. Two real "
-            "days show it. Black is the real price, blue the forecast.")
+intro("order", "2 · What earns the money", "The order of the hours, not the price",
+      "**Getting the order of the hours right earns the money. Getting the price right barely "
+      "matters.** The battery buys in a day's cheapest hours and sells in its dearest. So a "
+      "forecast only has to say *which* hours those are, not how high the prices will be. Two "
+      "real days show it. White is the real price, blue the forecast.")
 
 sized = period.loc[period.ceiling >= MIN_CEILING].copy()
 
@@ -385,9 +518,9 @@ for day, title, text in [
                 f"{sized.share[small]:.0%}.",
          f"Close on the prices, but the cheap and dear hours less in the right places: the "
          f"battery bought and sold in {same_hours(one_day(small))} the best plan used.")]:
-    st.markdown(f"**{title}** {text}")
-    st.altair_chart(prices(one_day(day)), width="stretch")
-    st.altair_chart(battery(one_day(day)), width="stretch")
+    with card(f"example-{day:%Y%m%d}", title, text):
+        draw(st, prices(one_day(day)))
+        draw(st, battery(one_day(day)))
 
 # The two-by-two: every day split in half twice, by the median of each measure.  The
 # euros are stated beside the shares, because days far off had more to earn and so
@@ -398,29 +531,30 @@ ordered = sized.order > sized.order.median()
 grid = sized.share.groupby([ordered, off]).median().unstack()     # rows: order; columns: miss
 left_behind = (sized.ceiling - sized.average).groupby(off).sum() / period.index.year.nunique()
 cut = sized.miss.median()
-st.markdown(f"**It holds on every day.** We split the days of {label.split(':')[0]} in half "
-            f"twice: once by how far off the prices were, once by how well the hours were put "
-            f"in order. Each number is what a typical day kept of the maximum.")
-st.markdown(
+halves = card("halves", "It holds on every day",
+              f"We split the days of {label.split(':')[0]} in half twice: once by how far off the "
+              "prices were, once by how well the hours were put in order. Each number is what a "
+              "typical day kept of the maximum.")
+halves.markdown(
     f"| | Prices off by less than {cut:.0f} € | Prices off by more than {cut:.0f} € |\n"
     f"|---|---|---|\n"
     f"| **Hours in the right order** (the better half of days) | **{grid.loc[True, False]:.0%}** "
     f"| **{grid.loc[True, True]:.0%}** |\n"
     f"| **Hours less in order** (the worse half) | **{grid.loc[False, False]:.0%}** "
     f"| **{grid.loc[False, True]:.0%}** |")
-st.markdown(f"Across a row, the share hardly moves. Down a column, it drops. In euros, days far "
-            f"off did leave more behind: about {hundreds(left_behind[True])} a year against "
-            f"{hundreds(left_behind[False])}. Those were days of high prices, with more to earn.")
-st.caption("Forecast: the three averaged, the way the daily run uses them. How far off: the "
+halves.markdown(f"Across a row, the share hardly moves. Down a column, it drops. In euros, days far "
+                f"off did leave more behind: about {hundreds(left_behind[True])} a year against "
+                f"{hundreds(left_behind[False])}. Those were days of high prices, with more to earn.")
+halves.caption("Forecast: the three averaged, the way the daily run uses them. How far off: the "
            "average gap between forecast and real price over the day's hours, in € per MWh. In "
            "order: how closely the forecast's order of the hours, cheapest to dearest, matched "
            "the real one (*rank correlation*). Typical day: the middle one (*median*). Left out: "
            f"{len(period) - len(sized)} days when even the maximum was under {MIN_CEILING:.0f} €, "
            "where a share means little. Both days are under *Explore a day* below.")
 
-with st.expander("Show every day as a dot"):
+with halves.expander("Show every day as a dot"):
     every = sized.reset_index()[["day", "miss", "share", "average", "ceiling"]]
-    st.altair_chart(alt.Chart(every).mark_circle(size=34, opacity=0.45, color=C["average"]).encode(
+    draw(st, alt.Chart(every).mark_circle(size=34, opacity=0.45, color=C["average"]).encode(
         x=alt.X("miss:Q", title="How far off the forecast was (€ per MWh)"),
         y=alt.Y("share:Q", title="money kept that day", axis=alt.Axis(format="%"),
                 scale=alt.Scale(domainMax=1.02, nice=False)),
@@ -429,7 +563,7 @@ with st.expander("Show every day as a dot"):
                  alt.Tooltip("share:Q", title="kept", format=".1%"),
                  alt.Tooltip("average:Q", title="earned, €", format=",.0f"),
                  alt.Tooltip("ceiling:Q", title="the maximum, €", format=",.0f")]
-    ).properties(height=320), width="stretch")
+    ).properties(height=320))
     st.caption("Below zero: on a few days the plan lost money. It bought in hours it expected "
                "to be cheap, and they were not.")
 
@@ -439,9 +573,9 @@ with st.expander("Show every day as a dot"):
 # it; a day outside the chosen period is reset to an ordinary one, because the date
 # box refuses a value outside its range.
 
-st.header("3 · Explore a day")
-st.markdown("Pick a day. Compare the hours the battery bought and sold in with the hours it "
-            "should have.")
+intro("explore", "3 · Explore a day", "Any day, its plan against the best plan",
+      "Pick a day. Compare the hours the battery bought and sold in with the hours it should "
+      "have.")
 
 prices = page.loc[page.split == split]
 EXAMPLES = {
@@ -468,28 +602,29 @@ day = pd.Timestamp(st.date_input("or pick any day", min_value=first, max_value=l
 
 one = one_day(day)
 row = daily.loc[day]
-
-money = [*st.columns(2), *st.columns(2)]                        # two by two: names stay whole
-for col, key in zip(money, ["ceiling", "average", "bids strict", "naive (field)"]):
-    col.metric(SHORT[key], eur(row[key]), help=HELP[key])
-    if key != "ceiling" and row.ceiling >= MIN_CEILING:
-        col.caption(f"{row[key] / row.ceiling:.0%} of the maximum")
+explored = st.container(border=True, key="card-day")             # the day, in one frame
 
 (best_buy, best_sell), (buy, sell) = trades(one, "ceiling"), trades(one, "average")
 same_buy, same_sell = len(best_buy & buy), len(best_sell & sell)
 kept_text = (f"kept **{row.share:.0%}** of the maximum" if row.ceiling >= MIN_CEILING
              else f"earned {eur(row.average)} of a maximum of {eur(row.ceiling)}")
-st.markdown(f"On **{day.strftime('%A')} {date_text(day)}** the three forecasts averaged were "
-            f"off by **{row.miss:.0f} € per MWh** on average and {kept_text}. The battery "
-            f"bought in {same_buy} of the {len(best_buy)} hours the best plan bought in, and "
-            f"sold in {same_sell} of its {len(best_sell)}.")
+explored.markdown(f"On **{day.strftime('%A')} {date_text(day)}** the three forecasts averaged were "
+                  f"off by **{row.miss:.0f} € per MWh** on average and {kept_text}. The battery "
+                  f"bought in {same_buy} of the {len(best_buy)} hours the best plan bought in, and "
+                  f"sold in {same_sell} of its {len(best_sell)}.")
+
+with explored.container(key="dayout"):
+    for col, key in zip(st.columns(4), ["ceiling", "average", "bids strict", "naive (field)"]):
+        col.metric(SHORT[key], eur(row[key]), help=HELP[key])
+        if key != "ceiling" and row.ceiling >= MIN_CEILING:
+            col.caption(f"{row[key] / row.ceiling:.0%} of the maximum")
 
 # The day drawn as Part 2's days are, with one switch: our forecast and its range.
 # The range is our forecast's (LEAR's), so it is only drawn beside its own line.
 
 x = hour_axis(one)
-extra = st.toggle("Also show our forecast and the range it expects prices to fall in",
-                  help=HELP["bids strict"])
+extra = explored.toggle("Also show our forecast and the range it expects prices to fall in",
+                        help=HELP["bids strict"])
 shown = ["price", "forecast:average"] + (["forecast:LEAR"] if extra else [])
 kinds = {"price": "Real price", "forecast:average": "Three forecasts averaged",
          "forecast:LEAR": "Our forecast"}
@@ -498,7 +633,8 @@ curves["what"] = curves.what.map(kinds)
 order = [kinds[k] for k in shown]
 price_lines = alt.Chart(curves).mark_line(point=alt.OverlayMarkDef(size=20)).encode(
     x=x, y=alt.Y("eur:Q", title="€ per MWh", axis=alt.Axis(**Y_AXIS)),
-    color=alt.Color("what:N", sort=order, title=None, legend=alt.Legend(orient="top"),
+    color=alt.Color("what:N", sort=order, title=None,
+                    legend=alt.Legend(orient="top", labelLimit=320),    # names stay whole
                     scale=alt.Scale(domain=order,
                                     range=[C["ink"], C["average"], C["lear"]][:len(order)])),
     tooltip=[alt.Tooltip("slot:N", title="hour"), alt.Tooltip("what:N", title=" "),
@@ -510,14 +646,14 @@ if extra:
         tooltip=[alt.Tooltip("slot:N", title="hour"),
                  alt.Tooltip("p10:Q", title="range from", format=".1f"),
                  alt.Tooltip("p90:Q", title="to", format=".1f")]))
-st.markdown("**Prices.**" + (" Shaded: the range our forecast expects 8 prices in 10 to fall in."
-                             if extra else ""))
-st.altair_chart(alt.layer(*layers).properties(height=320), width="stretch")
+explored.markdown("**Prices.**" + (" Shaded: the range our forecast expects 8 prices in 10 to fall "
+                                   "in." if extra else ""))
+draw(explored, alt.layer(*layers).properties(height=320))
 
-st.markdown("**The battery's hours.** Bars above the line: the battery sells. Below: it buys "
-            "(charges). Where the two colours sit in the same hours, the forecast got the order "
-            "right.")
-st.altair_chart(battery(one), width="stretch")
+explored.markdown("**The battery's hours.** Bars above the line: the battery sells. Below: it buys "
+                  "(charges). Where the two colours sit in the same hours, the forecast got the "
+                  "order right.")
+draw(explored, battery(one))
 
 
 # ── Part 4: running it every day ──────────────────────────────────────────────
@@ -527,23 +663,19 @@ st.altair_chart(battery(one), width="stretch")
 # then one day, never an empty chart: tomorrow if planned, else the newest plan, with
 # the reason there is no forecast.  `PD.shown` decides which, so a test can set the clock.
 
-record = PD.read_daily()
-now = PD.berlin_now()
-trial = PD.trial_days(record, now)
-kind, shown_day = PD.shown(record, now)
+kind, shown_day = PD.shown(record, now)                          # record, now, trial: see Opening
 
-st.header("4 · Running it every day", anchor="daily")
 paid = trial.loc[trial.ceiling.notna()]
 on_rule = (trial.plan == "simple rule").sum()
 no_plan = (trial.plan == "").sum()
-st.markdown(
-    f"**Since {date_text(trial.index.min())} the forecast runs for real, each evening for the next "
-    f"day.** On the {len(paid)} days paid so far, the plans sent earned {eur(paid.earned.sum())} of a "
-    f"possible {eur(paid.ceiling.sum())} ({paid.earned.sum() / paid.ceiling.sum():.0%}). "
-    f"{on_rule} days ran on a simple rule because data was missing, and {no_plan} had no plan at "
-    f"all. The record below says why.")
+intro("daily", "4 · Live", "Running it every day",
+      f"**Since {date_text(trial.index.min())} the forecast runs for real, each evening for the next "
+      f"day.** On the {len(paid)} days paid so far, the plans sent earned {eur(paid.earned.sum())} of "
+      f"a possible {eur(paid.ceiling.sum())} ({paid.earned.sum() / paid.ceiling.sum():.0%}). "
+      f"{on_rule} days ran on a simple rule because data was missing, and {no_plan} had no plan at "
+      f"all. The record below says why.")
 
-with st.container(border=True):
+with card("free"):
     st.markdown(
         "This project uses only free data. The free wind and solar forecast for tomorrow appears "
         "at 18:00, so this forecast is made in the evening, after the noon auction has already set "
@@ -563,8 +695,9 @@ def trial_hours(day: pd.Timestamp) -> pd.DataFrame:
     return hours
 
 
+live = st.container(border=True, key="card-live")                # the day shown, in one frame
 if shown_day is None:
-    st.markdown("No plan in the record yet.")
+    live.markdown("No plan in the record yet.")
 else:
     today = now.normalize()
     which = (f"today's plan, {day_name(shown_day)}" if shown_day == today
@@ -589,7 +722,7 @@ else:
     }[kind]
     if kind not in ("forecast", "simple rule") and plan_on == "simple rule":
         said += f" That day ran on the simple rule: {rule}"
-    st.markdown(said)
+    live.markdown(said)
 
     hours = trial_hours(shown_day)
     known = hours.price.notna().all()                            # paid: the real price is in
@@ -615,66 +748,71 @@ else:
             tooltip=[alt.Tooltip("slot:N", title="hour"),
                      alt.Tooltip("p10:Q", title="range from", format=".1f"),
                      alt.Tooltip("p90:Q", title="to", format=".1f")]))
-    st.markdown("**Prices.**" + (" Shaded: the range our forecast expects 8 prices in 10 to fall in."
-                                 if plan_on == "average" else ""))
-    st.altair_chart(alt.layer(*drawn).properties(height=320), width="stretch")
+    live.markdown("**Prices.**" + (" Shaded: the range our forecast expects 8 prices in 10 to fall "
+                                   "in." if plan_on == "average" else ""))
+    draw(live, alt.layer(*drawn).properties(height=320))
 
     sent = PD.SENT.get(plan_on, "average")
     bars = {f"net:{sent}": ("Plan sent", C["average"] if plan_on == "average" else C["muted"])}
     if known:
         bars = {"net:ceiling": (PLAN_KINDS[0], C["soft"]), **bars}
-    st.markdown("**The battery's plan.** Bars above the line: the battery sells. Below: it buys."
-                + (" Beside it, the best plan with the prices known." if known else ""))
-    st.altair_chart(battery(hours, bars), width="stretch")
+    live.markdown("**The battery's plan.** Bars above the line: the battery sells. Below: it buys."
+                  + (" Beside it, the best plan with the prices known." if known else ""))
+    draw(live, battery(hours, bars))
     if known and shown_day in paid.index:
-        st.caption(f"Paid at the real prices: the plan sent earned {eur(paid.earned[shown_day])} of "
-                   f"a possible {eur(paid.ceiling[shown_day])}.")
+        live.caption(f"Paid at the real prices: the plan sent earned {eur(paid.earned[shown_day])} "
+                     f"of a possible {eur(paid.ceiling[shown_day])}.")
 
 # The record: newest first, every day of the trial up to today, a plain note where a
 # day ran on the rule, had no plan, or is not paid.
 
-st.subheader("The record, day by day")
 listed = trial.iloc[::-1]
 PLAN_NAMES = {"average": "Three forecasts averaged", "simple rule": "Simple rule", "": "No plan"}
-st.table(pd.DataFrame({                                         # static, so every note wraps whole
-    "Day": [f"{d.strftime('%a')} {d.day} {d.strftime('%b')}" for d in listed.index],
-    "Plan made on": listed.plan.map(PLAN_NAMES),
-    "Earned": [eur(v) if pd.notna(v) else "" for v in listed.earned],
-    "Maximum": [eur(v) if pd.notna(v) else "" for v in listed.ceiling],
-    "Note": listed.note}).set_index("Day"))
-st.caption("Earned: what the plan sent earned at the real prices. Maximum: what the best plan "
-           "would have earned with every price known in advance. On a day whose prices barely "
-           "move, the maximum is 0 €: no trade pays for the energy lost in the battery. The run "
-           "stops after "
-           f"{date_text(PD.LAST_DAY)}, the end of the four-week trial.")
+with card("record", "The record, day by day",
+          "Earned: what the plan sent earned at the real prices. Maximum: what the best plan would "
+          "have earned with every price known in advance. On a day whose prices barely move, the "
+          "maximum is 0 €: no trade pays for the energy lost in the battery. The run stops after "
+          f"{date_text(PD.LAST_DAY)}, the end of the four-week trial."):
+    st.table(pd.DataFrame({                                     # static, so every note wraps whole
+        "Day": [f"{d.strftime('%a')} {d.day} {d.strftime('%b')}" for d in listed.index],
+        "Plan made on": listed.plan.map(PLAN_NAMES),
+        "Earned": [eur(v) if pd.notna(v) else "" for v in listed.earned],
+        "Maximum": [eur(v) if pd.notna(v) else "" for v in listed.ceiling],
+        "Note": listed.note}).set_index("Day"))
 
 
 # ── Close: limits, and what could come next ───────────────────────────────────
 # Text, not charts: no market but this one was tested, and published figures for
 # the others differ in method, units and years, so a chart would lend them a
 # precision they do not have.  The one number given is our own: what is left
-# between the three averaged and the maximum.
+# between the three averaged and the maximum.  A footer ends the page as the top
+# bar began it.
 
 left_over = test.ceiling - test.average
-st.header("What this does not show, and what could come next")
-st.markdown(
-    "- **More markets.** Batteries in Germany also earn by standing ready to balance the grid "
-    "(*reserve markets*) and by trading closer to delivery (*intraday*). Published figures for "
-    "2024 across every market are two to three times this maximum. We have not tested those "
-    "markets, so we show no numbers of our own for them.\n"
-    f"- **A better forecast pays little more here.** Even a perfect forecast could add only about "
-    f"{hundreds(left_over)} a year to the three forecasts averaged in this market. One input "
-    "tried so far, public holidays, changed nothing. Weather is already inside the grid "
-    "operators' wind and solar forecasts.\n"
-    "- **Quarter-hours.** Since October 2025 the auction trades 15-minute periods. We still plan "
-    "by the hour.\n"
-    "- **Wind and solar arrive late.** Our data source publishes tomorrow's wind and solar "
-    "forecast at about 18:00, after the auction has closed. The grid operators make it in the "
-    "morning, and traders buy one like it before noon; whether as accurate is not checked.\n"
-    "- **Money before costs.** Before grid fees, taxes and the price of the battery.\n"
-    "- **A replay, and a few weeks for real.** Every forecast in parts 1 to 3 was made as if at "
-    "noon the day before, but computed later. Part 4 runs for real, but a few weeks are too few "
-    "to compare with two years.\n\n"
-    "Every number on this page can be rebuilt from a fresh copy of the "
-    "[repository](https://github.com/undorigo/battery-storage-backtest), with the commands in "
-    "its README under *Reproduce it*.")
+intro("limits", "Limits", "What this does not show, and what could come next")
+st.html(
+    '<ul class="limits">'
+    "<li><strong>More markets</strong><span>Batteries in Germany also earn by standing ready to "
+    "balance the grid (<em>reserve markets</em>) and by trading closer to delivery (<em>intraday</em>). "
+    "Published figures for 2024 across every market are two to three times this maximum. We have not "
+    "tested those markets, so we show no numbers of our own for them.</span></li>"
+    "<li><strong>A better forecast pays little more here</strong><span>Even a perfect forecast could "
+    f"add only about {hundreds(left_over)} a year to the three forecasts averaged in this market. One "
+    "input tried so far, public holidays, changed nothing. Weather is already inside the grid "
+    "operators' wind and solar forecasts.</span></li>"
+    "<li><strong>Quarter-hours</strong><span>Since October 2025 the auction trades 15-minute periods. "
+    "We still plan by the hour.</span></li>"
+    "<li><strong>Wind and solar arrive late</strong><span>Our data source publishes tomorrow's wind "
+    "and solar forecast at about 18:00, after the auction has closed. The grid operators make it in "
+    "the morning, and traders buy one like it before noon; whether as accurate is not checked."
+    "</span></li>"
+    "<li><strong>Money before costs</strong><span>Before grid fees, taxes and the price of the "
+    "battery.</span></li>"
+    "<li><strong>A replay, and a few weeks for real</strong><span>Every forecast in parts 1 to 3 was "
+    "made as if at noon the day before, but computed later. Part 4 runs for real, but a few weeks "
+    "are too few to compare with two years.</span></li></ul>")
+st.html(f'<footer class="foot"><a class="brand" href="#top" aria-label="To the top">{LOGO}'
+        '<b>BATTERY BACKTEST</b></a><div><p>Every number on this page can be rebuilt from a fresh '
+        f'copy of the <a href="{REPO}">repository</a>, with the commands in its README under '
+        '<em>Reproduce it</em>.</p><p>Prices, load, wind and solar forecasts: ENTSO-E Transparency '
+        'Platform.</p></div></footer>')
