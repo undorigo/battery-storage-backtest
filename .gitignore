@@ -103,8 +103,12 @@ htmlcov/
 # docs/learnings.md is written for one reader and grows every session. The work
 # log is the committed record of what was done; this is the record of what was
 # understood, and it stays local.
+# docs/session-handoff.md carries one session's working context into the next
+# (routine IDs, what was checked and how), so a fresh session starts without
+# rereading the whole history. Scratch notes, not a record, so it stays local too.
 # ─────────────────────────────────────────────────────────────────────────────
 docs/learnings.md
+docs/session-handoff.md
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Editors and OS
