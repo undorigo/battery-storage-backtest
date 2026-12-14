@@ -186,6 +186,23 @@ def test_part_4_leads_with_what_the_plans_sent_earned(daily_at):
             f"{paid.earned.sum():,.0f} € of a possible {paid.ceiling.sum():,.0f} €") in text
 
 
+@pytest.mark.parametrize("day, says, charts", [
+    ("2026-11-28", "Saturday 28 November: no plan.** A price the simple rule needed", False),
+    ("2026-11-22", "Sunday 22 November: planned on the simple rule.** ENTSO-E had not", True),
+    ("2026-11-27", "Friday 27 November: planned on the three forecasts averaged.**", True)])
+def test_a_day_clicked_in_the_record_says_what_it_ran_on(daily_at, day, says, charts):
+    page = daily_at("2026-12-08 21:40")                     # tomorrow, 9 December, is planned
+    page.session_state["trial_day"] = day                   # what a click on its column sets
+    page.run()
+    assert says in _part4(page) and "Tomorrow, Wednesday 9 December" not in _part4(page)
+    drawn = [spec for spec in _specs(page) if "Plan sent" in json.dumps(spec)]
+    assert bool(drawn) == charts                            # a day with no plan has no rows
+    if charts:                                              # every day has the same clock: check its euros
+        paid = PD.trial_days(PD.read_daily(), pd.Timestamp("2026-12-08 21:40")).loc[day]
+        assert (f"the plan sent earned {paid.earned:,.0f} € of a possible {paid.ceiling:,.0f} €"
+                in " ".join(c.value for c in page.caption))
+
+
 def test_part_4_lists_every_trial_day_with_why_one_has_no_plan(daily_at):
     page = daily_at("2026-12-10 12:00")
     table = next(frame.value for frame in page.table if "Note" in frame.value.columns)

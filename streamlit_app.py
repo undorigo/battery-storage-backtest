@@ -779,8 +779,9 @@ draw(explored, battery(one))
 # The page forecasts nothing here either: it shows what the evening run committed to
 # `reports/daily.csv`, read fresh on every visit because the file changes each evening.
 # The takeaway first, then the note on free data the user asked to sit above the chart,
-# then one day, never an empty chart: tomorrow if planned, else the newest plan, with
-# the reason there is no forecast.  `PD.shown` decides which, so a test can set the clock.
+# then the record as a strip to click, then one day, never an empty chart: a clicked
+# day, else tomorrow if planned, else the newest plan, with the reason there is no
+# forecast.  `PD.shown` decides the unclicked day, so a test can set the clock.
 
 kind, shown_day = PD.shown(record, now)                          # record, now, trial: see Opening
 
@@ -814,36 +815,90 @@ def trial_hours(day: pd.Timestamp) -> pd.DataFrame:
     return hours
 
 
-live = st.container(border=True, key="card-live")                # the day shown, in one frame
-if shown_day is None:
-    live.markdown("No plan in the record yet.")
-else:
-    today = now.normalize()
-    which = (f"today's plan, {day_name(shown_day)}" if shown_day == today
-             else f"the newest plan, for {day_name(shown_day)}")
-    plan_on = trial.plan.get(shown_day, "")
-    rule = (PD.reason(record.why[pd.to_datetime(record.day) == shown_day].iloc[0])
-            if plan_on == "simple rule" else "")             # why that day ran on the rule
-    said = {
-        "forecast": f"**Tomorrow, {day_name(shown_day)}: the forecast.**",
-        "simple rule": f"**Tomorrow, {day_name(shown_day)}, runs on the simple rule.** {rule} "
-                       "So its plan assumes tomorrow's prices repeat yesterday's (last week's "
-                       "for Saturday to Monday).",
-        "later": "**No forecast for tomorrow yet.** It is made this evening from 18:05, once ENTSO-E "
-                 "has published tomorrow's wind and solar forecast, and is usually ready by about "
-                 f"21:30. Shown: {which}.",
-        "running": "**Tomorrow's forecast is being made now.** The evening run started at 18:05 and "
-                   "tries until about 21:30, waiting for ENTSO-E's wind and solar forecast. "
-                   f"Shown: {which}.",
-        "missed": f"**No forecast for tomorrow: the evening run did not finish.** Shown: {which}.",
-        "ended": f"**The trial ended on {date_text(PD.LAST_DAY)}.** There is no forecast after it. "
-                 f"Shown: its last plan, for {day_name(shown_day)}.",
-    }[kind]
-    if kind not in ("forecast", "simple rule") and plan_on == "simple rule":
-        said += f" That day ran on the simple rule: {rule}"
-    live.markdown(said)
+# The record as a strip, one column per trial day: the maximum as a dashed outline,
+# what the plan earned filled inside it, in the colour of what it was planned on.
+# A click on a column shows that day below; the key carries the day on show, so a
+# column clicked again after going back still answers.
 
-    hours = trial_hours(shown_day)
+PLAN_NAMES = {"average": "Three forecasts averaged", "simple rule": "Simple rule", "": "No plan"}
+
+
+def open_trial_day(key: str) -> None:
+    clicked = st.session_state[key]["selection"].get("record", [])
+    if clicked:
+        st.session_state.trial_day = clicked[0]["date"]
+
+
+def record_strip(days: pd.DataFrame, ringed: pd.Timestamp | None) -> alt.LayerChart:
+    cells = pd.DataFrame({
+        "date": days.index.strftime("%Y-%m-%d"), "label": [f"{d.day} {d:%b}" for d in days.index],
+        "name": [f"{d:%A} {d.day} {d:%B}" for d in days.index], "plan": days.plan.map(PLAN_NAMES).to_numpy(),
+        "earned": days.earned.to_numpy(), "most": days.ceiling.to_numpy(), "note": days.note.fillna("").to_numpy(),
+        "earned_text": [eur(v) if pd.notna(v) else "–" for v in days.earned],     # words, not "null"
+        "most_text": [eur(v) if pd.notna(v) else "–" for v in days.ceiling]})
+    low, top = min(cells.earned.min(skipna=True), 0) * 1.15 - 5, cells.most.max(skipna=True) * 1.12 + 5
+    x = alt.X("label:N", sort=list(cells.label), title=None,
+              axis=alt.Axis(labelAngle=0, labelExpr="split(datum.label, ' ')", ticks=False))
+    y = alt.Y("most:Q", title="€ that day", scale=alt.Scale(domain=[low, top]), axis=alt.Axis(**Y_AXIS))
+    pick = alt.selection_point(name="record", fields=["date"], on="click")
+    marks = [
+        alt.Chart(cells).mark_bar(fillOpacity=0, stroke=C["ink"], strokeOpacity=.55, strokeDash=[3, 2],
+                                  width=alt.RelativeBandSize(0.78), cornerRadius=3).encode(x=x, y=y),
+        alt.Chart(cells).mark_bar(width=alt.RelativeBandSize(0.5), cornerRadius=2).encode(
+            x=x, y=alt.Y("earned:Q", scale=alt.Scale(domain=[low, top])),
+            color=alt.Color("plan:N", legend=None, scale=alt.Scale(
+                domain=[PLAN_NAMES["average"], PLAN_NAMES["simple rule"]], range=[C["average"], C["muted"]]))),
+        alt.Chart(cells.loc[cells.plan == "No plan"]).mark_text(text="×", fontSize=15, color=C["muted"]).encode(
+            x=x, y=alt.datum(0)),
+        alt.Chart(cells.loc[(cells.plan != "No plan") & cells.earned.isna()]).mark_text(
+            text="○", fontSize=13, color=C["soft"]).encode(x=x, y=alt.datum(0)),
+        alt.Chart(cells).mark_rect(opacity=0, cursor="pointer").encode(  # catches hover and click
+            x=x, y=alt.datum(low), y2=alt.datum(top),
+            tooltip=[alt.Tooltip("name:N", title="day"), alt.Tooltip("plan:N", title="plan made on"),
+                     alt.Tooltip("earned_text:N", title="earned"),
+                     alt.Tooltip("most_text:N", title="the maximum"),
+                     alt.Tooltip("note:N", title="note")]).add_params(pick)]
+    if ringed is not None:                                           # the day shown below
+        marks.insert(0, alt.Chart(cells.loc[cells.date == ringed.strftime("%Y-%m-%d")]).mark_rect(
+            fill=C["lime"], fillOpacity=.07, stroke=C["lime"], strokeWidth=1.5, cornerRadius=4).encode(
+            x=x, y=alt.datum(low), y2=alt.datum(top)))
+    return alt.layer(*marks).properties(height=230)
+
+
+picked = st.session_state.get("trial_day")
+picked = pd.Timestamp(picked) if picked and pd.Timestamp(picked) in trial.index else None
+on_show = picked if picked is not None else shown_day           # a clicked day, else tomorrow's
+
+chips = (f'<span><i style="border:1px dashed {C["ink"]}"></i>the maximum</span>'
+         f'<span><i style="background:{C["average"]}"></i>earned, three averaged</span>'
+         f'<span><i style="background:{C["muted"]}"></i>earned, simple rule</span>'
+         '<span>× no plan</span><span>○ not paid</span>')
+with card("record", "The record, day by day",
+          f"Click a day to see its plan below. On a day whose prices barely move, the maximum is 0 €: "
+          f"no trade pays for the energy lost in the battery. The run stops after "
+          f"{date_text(PD.LAST_DAY)}, the end of the four-week trial. <span class='chips'>{chips}</span>"):
+    where = f"record-{on_show}"                                 # new for each day shown
+    draw(st, record_strip(trial, on_show), key=where, on_select=partial(open_trial_day, where),
+         selection_mode="record")
+    listed = trial.iloc[::-1]
+    with st.expander("Every day with its note"):
+        st.table(pd.DataFrame({                                 # static, so every note wraps whole
+            "Day": [f"{d.strftime('%a')} {d.day} {d.strftime('%b')}" for d in listed.index],
+            "Plan made on": listed.plan.map(PLAN_NAMES),
+            "Earned": [eur(v) if pd.notna(v) else "" for v in listed.earned],
+            "Maximum": [eur(v) if pd.notna(v) else "" for v in listed.ceiling],
+            "Note": listed.note}).set_index("Day"))
+
+
+# The day on show.  Unclicked, it is tomorrow's, said as the clock finds it; a
+# clicked day says what it was planned on and why, with a way back.
+
+def trial_charts(box, day: pd.Timestamp, plan_on: str) -> None:
+    """A trial day's prices and plan, drawn as part 3 draws a day.  A day with no plan
+    has no rows in the record, so its sentence stands alone."""
+    hours = trial_hours(day)
+    if hours.empty:
+        return
     known = hours.price.notna().all()                            # paid: the real price is in
     lines = ({"forecast:average": ("Three forecasts averaged", C["average"]),
               "forecast:LEAR": ("Our forecast", C["lear"])} if plan_on == "average"
@@ -867,37 +922,63 @@ else:
             tooltip=[alt.Tooltip("slot:N", title="hour"),
                      alt.Tooltip("p10:Q", title="range from", format=".1f"),
                      alt.Tooltip("p90:Q", title="to", format=".1f")]))
-    live.markdown("**Prices.**" + (" Shaded: the range our forecast expects 8 prices in 10 to fall "
-                                   "in." if plan_on == "average" else ""))
-    draw(live, alt.layer(*drawn).properties(height=320))
+    box.markdown("**Prices.**" + (" Shaded: the range our forecast expects 8 prices in 10 to fall "
+                                  "in." if plan_on == "average" else ""))
+    draw(box, alt.layer(*drawn).properties(height=320))
 
     sent = PD.SENT.get(plan_on, "average")
     bars = {f"net:{sent}": ("Plan sent", C["average"] if plan_on == "average" else C["muted"])}
     if known:
         bars = {"net:ceiling": (PLAN_KINDS[0], C["soft"]), **bars}
-    live.markdown("**The battery's plan.** Bars above the line: the battery sells. Below: it buys."
-                  + (" Beside it, the best plan with the prices known." if known else ""))
-    draw(live, battery(hours, bars))
-    if known and shown_day in paid.index:
-        live.caption(f"Paid at the real prices: the plan sent earned {eur(paid.earned[shown_day])} "
-                     f"of a possible {eur(paid.ceiling[shown_day])}.")
+    box.markdown("**The battery's plan.** Bars above the line: the battery sells. Below: it buys."
+                 + (" Beside it, the best plan with the prices known." if known else ""))
+    draw(box, battery(hours, bars))
+    if known and day in paid.index:
+        box.caption(f"Paid at the real prices: the plan sent earned {eur(paid.earned[day])} "
+                    f"of a possible {eur(paid.ceiling[day])}.")
 
-# The record: newest first, every day of the trial up to today, a plain note where a
-# day ran on the rule, had no plan, or is not paid.
 
-listed = trial.iloc[::-1]
-PLAN_NAMES = {"average": "Three forecasts averaged", "simple rule": "Simple rule", "": "No plan"}
-with card("record", "The record, day by day",
-          "Earned: what the plan sent earned at the real prices. Maximum: what the best plan would "
-          "have earned with every price known in advance. On a day whose prices barely move, the "
-          "maximum is 0 €: no trade pays for the energy lost in the battery. The run stops after "
-          f"{date_text(PD.LAST_DAY)}, the end of the four-week trial."):
-    st.table(pd.DataFrame({                                     # static, so every note wraps whole
-        "Day": [f"{d.strftime('%a')} {d.day} {d.strftime('%b')}" for d in listed.index],
-        "Plan made on": listed.plan.map(PLAN_NAMES),
-        "Earned": [eur(v) if pd.notna(v) else "" for v in listed.earned],
-        "Maximum": [eur(v) if pd.notna(v) else "" for v in listed.ceiling],
-        "Note": listed.note}).set_index("Day"))
+live = st.container(border=True, key="card-live")                # the day shown, in one frame
+if on_show is None:
+    live.markdown("No plan in the record yet.")
+else:
+    plan_on = trial.plan.get(on_show, "")
+    rule = (PD.reason(record.why[pd.to_datetime(record.day) == on_show].iloc[0])
+            if plan_on == "simple rule" else "")             # why that day ran on the rule
+    clicked = picked is not None and picked != shown_day
+    if clicked:
+        note = (trial.note.get(on_show, "") or "").removeprefix("No plan: ")  # said once, in bold
+        note = note[:1].upper() + note[1:]
+        said = (f"**{day_name(on_show)}: " + {"average": "planned on the three forecasts averaged.**",
+                                              "simple rule": f"planned on the simple rule.** {rule}",
+                                              "": "no plan.**"}[plan_on]
+                + (f" {note}" if note and plan_on != "simple rule" else ""))
+    else:
+        today = now.normalize()
+        which = (f"today's plan, {day_name(on_show)}" if on_show == today
+                 else f"the newest plan, for {day_name(on_show)}")
+        said = {
+            "forecast": f"**Tomorrow, {day_name(on_show)}: the forecast.**",
+            "simple rule": f"**Tomorrow, {day_name(on_show)}, runs on the simple rule.** {rule} "
+                           "So its plan assumes tomorrow's prices repeat yesterday's (last week's "
+                           "for Saturday to Monday).",
+            "later": "**No forecast for tomorrow yet.** It is made this evening from 18:05, once "
+                     "ENTSO-E has published tomorrow's wind and solar forecast, and is usually ready "
+                     f"by about 21:30. Shown: {which}.",
+            "running": "**Tomorrow's forecast is being made now.** The evening run started at 18:05 "
+                       "and tries until about 21:30, waiting for ENTSO-E's wind and solar forecast. "
+                       f"Shown: {which}.",
+            "missed": f"**No forecast for tomorrow: the evening run did not finish.** Shown: {which}.",
+            "ended": f"**The trial ended on {date_text(PD.LAST_DAY)}.** There is no forecast after "
+                     f"it. Shown: its last plan, for {day_name(on_show)}.",
+        }[kind]
+        if kind not in ("forecast", "simple rule") and plan_on == "simple rule":
+            said += f" That day ran on the simple rule: {rule}"
+    live.markdown(said)
+    if clicked:
+        live.button("← Back to the newest plan", type="tertiary",
+                    on_click=lambda: st.session_state.update(trial_day=None))
+    trial_charts(live, on_show, plan_on)
 
 
 # ── Close: limits, and what could come next ───────────────────────────────────
