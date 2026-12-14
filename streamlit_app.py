@@ -37,7 +37,7 @@ st.set_page_config(page_title="Battery day-ahead backtest", page_icon="🔋", la
 # reader who has forgotten what "our forecast" is should not have to scroll back.
 # Colour follows the entity, never its rank: our forecast (LEAR) is orange
 # everywhere, the three averaged blue, the maximum white and dashed, no forecast
-# grey.  Lime belongs to the page's frame, never to a series.  Dark only, set in
+# grey.  Green belongs to the page's frame, never to a series.  Dark only, set in
 # .streamlit/config.toml (14 Dec); blue and orange passed the colour-vision check.
 
 NAMES = {
@@ -73,7 +73,7 @@ HELP = {
 }
 
 C = {"ink": "#ffffff", "soft": "#c3c2b7", "muted": "#898781", "average": "#3987e5",
-     "lear": "#d95926", "lime": "#c6f04b"}
+     "lear": "#d95926", "green": "#8fcd79"}
 
 FOCUS = ["ceiling", "bids strict", "average", "naive (field)"]     # the four the story follows
 TONE = {"ceiling": C["ink"], "bids strict": C["lear"], "average": C["average"],
@@ -84,24 +84,24 @@ MIN_CEILING = 25.0          # EUR: below this, a day's share of the maximum is n
 # ── The frame ─────────────────────────────────────────────────────────────────
 # Streamlit draws the widgets; this block only dresses them, so every number stays
 # in an element the tests can read.  Elements are found by Streamlit's test ids
-# and by `st-key-…` classes, which a container's `key` adds.  Lime marks the frame:
+# and by `st-key-…` classes, which a container's `key` adds.  Green marks the frame:
 # labels, links, the chosen button.  Motion stops for visitors who ask for less.
 
 STYLE = """<style>
 :root { --page:#0a0c10; --surface:#10131a; --ink-2:#a3a9b4; --line:rgba(220,230,255,.09);
-        --lime:#c6f04b; --lear:#d95926; --avg:#3987e5; --muted:#898781;
+        --green:#8fcd79; --lear:#d95926; --avg:#3987e5; --muted:#898781;
         --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace; }
 header[data-testid="stHeader"] { background: transparent; }
 [data-testid="stMainBlockContainer"] { max-width: 1100px; padding-top: 1.4rem; position: relative; }
 [data-testid="stMainBlockContainer"]::before {               /* a faint glow and dot grid up top */
   content: ""; position: absolute; inset: 0 0 auto 0; height: 900px; z-index: -1; pointer-events: none;
-  background: radial-gradient(640px 320px at 28% 220px, rgba(198,240,75,.07), transparent 70%),
+  background: radial-gradient(640px 320px at 28% 220px, rgba(143,205,121,.07), transparent 70%),
               radial-gradient(rgba(220,230,255,.07) 1px, transparent 1.2px) 0 0 / 22px 22px;
   mask-image: linear-gradient(to bottom, #000 30%, transparent 100%); }
 h1 { font-size: clamp(38px, 5.4vw, 58px) !important; line-height: 1.04 !important;
      letter-spacing: -.035em; font-weight: 650 !important; padding-top: 0 !important; }
 h2 { letter-spacing: -.025em; font-weight: 620 !important; }
-.eyebrow { font: 12px var(--mono); text-transform: uppercase; letter-spacing: .16em; color: var(--lime); margin: 0; }
+.eyebrow { font: 12px var(--mono); text-transform: uppercase; letter-spacing: .16em; color: var(--green); margin: 0; }
 .lede { font-size: 19px; line-height: 1.55; color: var(--ink-2); max-width: 700px; margin: 0; }
 .lede strong { color: #fff; font-weight: 550; }
 .meta { font: 12.5px var(--mono); color: var(--ink-2); margin: 0; }
@@ -119,11 +119,11 @@ h2 { letter-spacing: -.025em; font-weight: 620 !important; }
 @media (max-width: 820px) { .bar nav a:not(.gh), .brand span { display: none; } }
 
 .live { display: inline-flex; align-items: center; gap: 9px; font: 12.5px var(--mono); color: #fff !important;
-        text-decoration: none !important; border: 1px solid rgba(198,240,75,.35);
-        background: rgba(198,240,75,.07); border-radius: 999px; padding: 5px 14px; }
-.live:hover { border-color: rgba(198,240,75,.7); }
-.live i { width: 7px; height: 7px; border-radius: 50%; background: var(--lime); animation: pulse 2.2s infinite; }
-@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(198,240,75,.55); } 70%, 100% { box-shadow: 0 0 0 9px rgba(198,240,75,0); } }
+        text-decoration: none !important; border: 1px solid rgba(143,205,121,.35);
+        background: rgba(143,205,121,.07); border-radius: 999px; padding: 5px 14px; }
+.live:hover { border-color: rgba(143,205,121,.7); }
+.live i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 2.2s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(143,205,121,.55); } 70%, 100% { box-shadow: 0 0 0 9px rgba(143,205,121,0); } }
 
 .st-key-readout { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 14px 0 6px; }
 .st-key-readout [data-testid="stColumn"] + [data-testid="stColumn"] { border-left: 1px solid var(--line); padding-left: 24px; }
@@ -141,7 +141,7 @@ h2 { letter-spacing: -.025em; font-weight: 620 !important; }
 
 [class*="st-key-intro-"] h2 { padding-top: .4rem !important; }
 dl.facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px 44px; margin: 6px 0 0; padding: 0; }
-.facts dt { font: 12px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--lime); margin-bottom: 4px; }
+.facts dt { font: 12px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--green); margin-bottom: 4px; }
 .facts dd { margin: 0; color: var(--ink-2); line-height: 1.6; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 4px; font: 11.5px var(--mono); }
 .chips i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
@@ -173,16 +173,16 @@ ul.limits li strong { color: #fff; font-weight: 600; }
 .foot { margin-top: 90px; padding: 24px 0 40px; border-top: 1px solid var(--line); font-size: 13.5px;
         color: var(--ink-2); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px 40px; }
 .foot p { margin: 0 0 6px; }
-.foot a { color: var(--lime); }
+.foot a { color: var(--green); }
 @media (max-width: 720px) { .facts, ul.limits li { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>"""
 
 SVG = ("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 24'>"   # a battery holding a price curve
-       "<rect x='1' y='3.5' width='22.5' height='17' rx='4.5' fill='none' stroke='%23c6f04b' "
+       "<rect x='1' y='3.5' width='22.5' height='17' rx='4.5' fill='none' stroke='%238fcd79' "
        "stroke-opacity='.45' stroke-width='1.6'/><rect x='24.6' y='9' width='2.6' height='6' rx='1.2' "
-       "fill='%23c6f04b' fill-opacity='.45'/><path d='M5 15.6c1.5 0 2-5.4 3.6-5.4s1.6 3.2 3.1 3.2 "
-       "1.8-4.8 3.3-4.8 1.8 7 3.5 7' fill='none' stroke='%23c6f04b' stroke-width='1.9' "
+       "fill='%238fcd79' fill-opacity='.45'/><path d='M5 15.6c1.5 0 2-5.4 3.6-5.4s1.6 3.2 3.1 3.2 "
+       "1.8-4.8 3.3-4.8 1.8 7 3.5 7' fill='none' stroke='%238fcd79' stroke-width='1.9' "
        "stroke-linecap='round' stroke-linejoin='round'/></svg>")
 LOGO = f'<img src="data:image/svg+xml,{SVG}" alt="">'          # st.html strips inline <svg>
 REPO = "https://github.com/undorigo/battery-storage-backtest"
@@ -663,7 +663,7 @@ def open_clicked(key: str) -> None:
 # top.  Drawn on plain number axes rather than dates, so the layout is the page's
 # own.  Lighter means more euros left on the table by the three averaged, the
 # plan the day below shows; the steps cut the days roughly into quarters, and the
-# lightest is the tail.  The day on show is ringed in lime, the frame's colour.
+# lightest is the tail.  The day on show is ringed in green, the frame's colour.
 
 STEPS = [2, 5, 15, 40]                                          # € left on the table that day
 BLUES = ["#15233a", "#1b3a66", "#245a9e", "#3a86dc", "#a6ccff"]
@@ -697,7 +697,7 @@ def calendar(days: pd.DataFrame, chosen: pd.Timestamp) -> alt.LayerChart:
                  alt.Tooltip("earned:Q", title="three averaged earned, €", format=",.0f"),
                  alt.Tooltip("most:Q", title="the maximum, €", format=",.0f")]).add_params(pick)
     ring = alt.Chart(cells.loc[cells.date == chosen.strftime("%Y-%m-%d")]).mark_rect(
-        fill=None, stroke=C["lime"], strokeWidth=2, cornerRadius=2).encode(x=x, x2="col2", y=y, y2="row2")
+        fill=None, stroke=C["green"], strokeWidth=2, cornerRadius=2).encode(x=x, x2="col2", y=y, y2="row2")
     labels = alt.Chart(pd.concat([months, years])).mark_text(
         align="left", baseline="middle", fontSize=11, color="#a3a9b4").encode(x=x, y=y, text="text:N")
     return alt.layer(squares, ring, labels).properties(height=rows * 18 + 30)
@@ -860,7 +860,7 @@ def record_strip(days: pd.DataFrame, ringed: pd.Timestamp | None) -> alt.LayerCh
                      alt.Tooltip("note:N", title="note")]).add_params(pick)]
     if ringed is not None:                                           # the day shown below
         marks.insert(0, alt.Chart(cells.loc[cells.date == ringed.strftime("%Y-%m-%d")]).mark_rect(
-            fill=C["lime"], fillOpacity=.07, stroke=C["lime"], strokeWidth=1.5, cornerRadius=4).encode(
+            fill=C["green"], fillOpacity=.07, stroke=C["green"], strokeWidth=1.5, cornerRadius=4).encode(
             x=x, y=alt.datum(low), y2=alt.datum(top)))
     return alt.layer(*marks).properties(height=230)
 
