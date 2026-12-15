@@ -4525,16 +4525,45 @@ needs a sign-in). The page now says so in plain words (`cc51d57`; the test faile
 Paid: 10 December 38 of 53 EUR (simple rule), 12 December −18.7 of 3.4 EUR (a flat day), 13 December 85
 of 92 EUR (93 %). Drift to 13 December: coverage 0.6696, flagged, as before. GitHub's webhooks were slow
 on 13 December 20:13 to 22:00, after that evening's commit; no effect.
+**Afternoon, with the user: the page redesigned (step 10).** Beside the user's demand-forecast page this
+one read as Streamlit's default. Four choices made with the user first (decisions.md): a green for the
+frame only, the full frame, dark only, all four interactive pieces offered. Five commits, each looked at
+in a real browser: the frame (`466a3e7`: theme file, top bar, section labels, cards, the method as four
+facts; the text's "black" price line, white on a dark page, corrected), the money chart read on one date
+(`bb42e5f`), the headline as a battery's charge (`69881d9`), a calendar of every day and arrows to step
+(`59e616b`), the trial record as a strip whose days open (`0ebd4c0`). Four new tests, each failed by a
+planted bug (an arrow stepping two days, an arrow never turning off, a click on the record ignored, the
+default day's charts for a clicked day); the calendar's click checked in a browser, since Streamlit's test
+runner cannot make it. Found by looking: `st.html` strips an inline SVG (the logo is now an image), a
+chart's own background inside a card, a legend and a tooltip cut short, the gauge's label hidden by its
+own animation. The lime looked too harsh to the user; leaf green, picked from four shown on the real page
+(`e9695bd`; its message says a shade change is now one edit, which is wrong: the hex sits in about six
+places). Seen locally at desktop and phone width, and hosted.
+
+### 15 December 2026
+
+**Status check: the flow runs.** The evening of 14 December started at 18:05; its first try, 18:08,
+answered "later" because ENTSO-E had rewritten 96 quarter-hours of an earlier wind and solar forecast (a
+revision is an hour's wait, decided 16 November; which day is not in the log), and the second, 19:09, had
+every input: 15 December planned on the average, committed 19:31. Paid: 14 December 86 of 96 EUR (89 %).
+Morning check OK; the alarm started at 08:07, green. So far 26 delivery days: 10 on the average, 6 on the
+simple rule, 10 without a plan; 14 paid, 1,145 of 1,432 EUR (80.0 %), the average 857 of 1,008 (85.0 %,
+9 days), the simple rule 289 of 423 (68.2 %, 5 days); too few days to set beside the replay's 97.2 %.
+Drift to 14 December: coverage 0.6637, flagged; rMAE 0.4172, ok. 447 green.
+**Decided with the user:** the redesign finishes the redesign, not step 10: the page stays open until the
+trial ends, in case part 4 needs adjusting, and the rerun (step 11) goes first, no longer waiting for the
+page (10 December's order dropped). Milestone refresh: decisions.md, README, plan page (v48).
 
 ---
 
 ### Next — next session
 
 **Stage 5: the trial runs to 18 December (step 8); the drift checks are done (step 9, 10 December);
-the page's second version has its first cut (step 10), to be refined with the user; then the rerun (step 11).** By delivery day: 20, 25, 26, 27, 29 and 30 November and 9, 13 and 14 December on the average; 21 to 24
-November, 10 and 12 December on the simple rule; 28 November, 1 to 8 December and 11 December without a
-plan. End 18 December. Headline unchanged: strict bids on LEAR
-**90.1 %**. 443 green.
+the page's second version was redesigned on 14 December and stays open until the trial ends (step 10);
+the rerun (step 11) is next, beside the trial's last evenings.** By delivery day: 20, 25, 26, 27, 29
+and 30 November and 9, 13, 14 and 15 December on the average; 21 to 24 November, 10 and 12 December on
+the simple rule; 28 November, 1 to 8 December and 11 December without a plan. End 18 December. Headline
+unchanged: strict bids on LEAR **90.1 %**. 447 green.
 
 #### Recap questions
 
@@ -4549,19 +4578,20 @@ plan. End 18 December. Headline unchanged: strict bids on LEAR
 #### Then, in order
 
 1. **First thing every session:** issue #1, and GitHub's run list (one `trial` run each evening near
-   18:05, one `alarm` run each morning near 08:07, both `workflow_dispatch`). Expected next: 14 December
-   paid and 15 December planned on the evening of the 14th, 24 rows for each following day; the last
-   evening is 17 December, planning the 18th. If a
+   18:05, one `alarm` run each morning near 08:07, both `workflow_dispatch`). Expected next: 15 December
+   paid and 16 December planned on the evening of the 15th, 24 rows for each following day; the last
+   evening that plans is 17 December, planning the 18th; the evening of the 18th only pays. If a
    `trial` run starts after 18:07, read the routine's log: it means the new retry loop was used.
 2. The morning check starts the alarm by itself (first seen 10 December, email 08:07).
    After 18 December: decide together whether the daily run continues; nothing runs on by itself.
    If it continues, decide too whether the evening's last try moves from about 21:00 to about 23:00
    (left as it is until then, decided 10 December; see decisions.md).
-3. **The page's second version (step 10): refine the first cut with the user** (part 4 on the hosted
-   page). Look at it after the next evening's commit: tomorrow's forecast should show with its range. Left out
-   by decision: 2026 as a period, the alarm limits.
-4. Then the rerun, on which stage 5 closes (after the page, decided 10 December). Never commit while an evening
-   runs (18:05 until its commit, up to about 23:00); pull before pushing.
+3. **The rerun from scratch (step 11), next**, beside the trial's last evenings (decided 15 December; it
+   no longer waits for the page). Never commit while an evening runs (18:05 until its commit, up to about
+   23:00); pull before pushing. Stage 5 closes on its number, once the page is settled too.
+4. **The page (step 10) after 18 December:** decide with the user whether part 4 needs adjusting once the
+   trial has ended (what it says after the end; whether the daily run continues). Left out by decision:
+   2026 as a period, the alarm limits.
 5. After the trial: the simple rule with no prices writes an idle, flagged day instead of crashing.
 6. The sleeping Streamlit page: a plain browser load shows only the wake button (10 December); a click
    woke it. Decide whether that matters before building any keep-awake job.

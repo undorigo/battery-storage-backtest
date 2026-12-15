@@ -1378,3 +1378,42 @@ models needs, was missing." instead of its catch-all. Nothing else changes befor
 forecasting code stays frozen. 12 December paid −18.7 EUR against a best possible of 3.4 EUR, a day too
 flat to trade, like 22 November.
 
+
+### Built 14 December: the page's second version, redesigned with the user (stage 5, step 10)
+
+**Why.** Beside the user's other project page (undorigo.github.io/electricity-demand-forecast) this one
+read as Streamlit's default: one narrow column, still charts, no look of its own. Asked for: more
+engaging, still minimal, dark and professional, suited to forecasting and a battery, more interactive
+and with more of a story. Every number stays as it was; the page reads the same two files.
+
+**Decided with the user, one question each:**
+
+| Question | Chosen | Rejected |
+|---|---|---|
+| An accent colour | a green, for the page's frame only (logo, section labels, links, the chosen button, the ring round the day on show); the data keeps its colours | teal (too close to the average's blue, so frame and data blur); amber, as on the demand page (beside our forecast's orange, so the frame competes with the headline) |
+| Which green | **leaf, #8fcd79.** Electric lime (#c6f04b) went out first; the same day the user found it too harsh, and picked leaf from four softer greens shown on the real page | pistachio, sage, mint |
+| How far the layout moves | the full frame: a top bar with a logo and a link to each part; each part opens with a label and a heading, and every chart sits in a card titled with what it shows; the method as four facts instead of a fold | a light touch (theme, type and cards only, the one narrow column kept) |
+| Light and dark | dark only, set in `.streamlit/config.toml`: one palette to design and check | both (every colour twice, every change checked twice) |
+| What to make interactive | all four offered: a calendar of every day, lighter where more was lost, whose squares open that day below; the headline share drawn as a battery charged to 90.1 %, with a tick at no forecast's 84.9 %; ← and → beside the date, and a hover line on the money chart that reads all four totals on one date; the trial record as a strip of days, a click showing that day's plan or why it had none | — |
+
+**How.** Streamlit's own elements are dressed with CSS, not replaced with HTML, so the tests still read
+every number. System fonts, so no visitor's browser asks a font server for anything. No new library.
+Left out by choice: the keyboard's arrow keys, which would change part 3 while someone reads part 1.
+Found by looking: the text called the real price's line black, which on a dark page is white.
+
+**Checked.** Four new tests, each failed by a planted bug: an arrow that steps two days, an arrow that
+never turns off at the end, a click on the record ignored, the default day's charts drawn for a clicked
+day. A click on the calendar cannot be made in Streamlit's test runner, so it was made in a browser. Seen
+in a real browser at desktop and phone width, locally and hosted; 447 tests green. **Limits:** on a phone
+the calendar's squares become thin; the free host adds its own link and badge to the hosted page.
+
+### Decided 15 December: the page stays open until the trial ends, and the rerun goes first (stage 5, steps 10 and 11)
+
+**The redesign finishes the redesign, not step 10** (decided with the user). The page may still need
+adjusting once the trial ends on 18 December, for what part 4 shows then and whether the daily run
+continues; that is decided after the trial, with its result. **The rerun from scratch (step 11) starts
+now**, beside the trial's last evenings, and no longer waits for the page as decided on 10 December:
+it does not read the page, and waiting would leave about three days idle. Nothing is committed while an
+evening runs (18:05 until its commit, up to about 23:00). **Stage 5 closes once both are done**, still on
+the rerun's number. Rejected: the page's adjustment first, then the rerun (10 December's order, about
+three days of waiting).
