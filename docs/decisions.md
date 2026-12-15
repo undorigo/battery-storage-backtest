@@ -1417,3 +1417,48 @@ it does not read the page, and waiting would leave about three days idle. Nothin
 evening runs (18:05 until its commit, up to about 23:00). **Stage 5 closes once both are done**, still on
 the rerun's number. Rejected: the page's adjustment first, then the rerun (10 December's order, about
 three days of waiting).
+
+### Decided 15 December: a second trial period to 31 March, scored apart from the first (stage 5, step 8)
+
+**The trial gets a second period** (decided with the user). Period 1 ends as planned: its last plan is
+for 18 December, and the evening of the 18th only pays. Period 2 starts with the evening of 19 December,
+whose plan is for the 20th, and ends with the plan for 31 March 2027; 19 December has no plan. Each
+period runs one version of the code and is scored on its own, so no number mixes two versions.
+Rejected: one trial running on (it would mix the frozen code with the changed one); to the end of
+December (about 12 more planned days, too few to say much).
+
+**Why the end of March.** Nine days on the average (85.0 % against the replay's 97.2 %) are too few to
+compare, and the replay's whole year is the wrong yardstick for a trial in winter. Period 2 adds about
+100 days, and its January to March can be set beside the same months of the 2026 replay. A first look
+at the replay month by month, in a scratch script, suggests winter scores lower; its numbers enter this
+record only with a committed command that regenerates them, built with period 2 (work log, 15 December).
+
+**Days with no plan stay out of the score** (decided with the user). The score asks how good the
+forecast was, and the replay it is compared with had a plan every day: counting a lost evening as zero
+would mix a forecast that missed with a run that never started. They are counted beside it instead, per
+period: the days planned on the average, on the simple rule, and not at all (*uptime*). Lost days are
+still never filled in afterwards (8 December). Rejected: lost days as zero inside the score; a second
+figure with lost days at zero, as an operator would have earned.
+
+**The last try moves to about 23:00 from period 2**, closing the question left open on 10 December. The
+evidence is thin: waiting longer would have saved at most one of the six days the data failed (10
+December). A new period is the one moment the change costs nothing. With it, the job's time limit rises
+from 300 to about 360 minutes, nothing is committed while an evening runs (now up to about 23:30), and
+the evening start's timer moves to Berlin time: set in UTC, it would fire at 19:05 from 28 March.
+
+**The scheduled Claude tasks move to a cheaper model.** The laptop's own session records show that the
+working sessions cost far more than the scheduled tasks (work log, 15 December). The evening start and
+the morning check run on Haiku 5.5 instead of Sonnet 5.5 from 15 December, their instructions
+unchanged; each was tested with one run that afternoon. The weekly ENTSO-E outage check, set up on 9
+September, is switched off: the outage is long over, and the trial reaches ENTSO-E every evening.
+Rejected: GitHub's own timer, which costs nothing but started jobs 6 to 15 hours late, or not at all.
+
+**Stage 5 still closes on the rerun's number**, without waiting for period 2 (decided with the user).
+Period 2 is reported on its own after 31 March. Part 4 of the page is adjusted after 18 December to show
+the two periods apart, each with its score and uptime, against the replay's same months.
+
+**What changes, and when.** Period 1's code stays frozen until its last evening, 18 December, has
+committed. On 19 December, before 18:05: the end date, the later last try and the time limit in
+`scripts/trial.py` and `trial.yml`; the alarm's end date; and the two tasks' instructions, which still
+say "four-week trial" and "until 18 December", with the evening start's time zone. **Contracts:** none
+touched.

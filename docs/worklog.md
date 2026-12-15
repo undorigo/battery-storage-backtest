@@ -4554,13 +4554,45 @@ Drift to 14 December: coverage 0.6637, flagged; rMAE 0.4172, ok. 447 green.
 trial ends, in case part 4 needs adjusting, and the rerun (step 11) goes first, no longer waiting for the
 page (10 December's order dropped). Milestone refresh: decisions.md, README, plan page (v48).
 
+**Afternoon, with the user: a second trial period, and cheaper Claude tasks.** The user asked whether
+the days without a plan belong in the score, whether the trial should run longer and its last try later,
+what the daily run costs in Claude tokens, and what the rerun and part 4 are.
+**Measured in a scratch script, not committed:** each day of `reports/replay_2026.csv` planned from
+empty with `backtest.plan` on its 24 slots, on the real price (the ceiling) and on the average, paid at
+the real price with wear. The total came back at 97.2 %. By month: January 87.7 %, February 85.2 %,
+March 98.5, April 97.6, May 99.2, June 98.3, July 98.3, August 98.4, September 97.2, October 95.3. So
+the trial's 85.0 % on nine winter days sits inside the replay's own winter. Over n days in a row, the
+middle 90 % of the replay's stretches: 9 days 78.7–99.4 %, 14 days 82.8–99.3, 20 days 85.6–99.1, 30
+days 87.3–99.0, 45 days 88.6–99.0, 60 days 93.9–98.9, 100 days 95.8–98.7. Why winter is lower is not
+tested. These numbers need a committed command before they go into decisions.md or the README.
+**What Claude costs, measured where possible.** The forecasting runs on GitHub, free (public
+repository). Three scheduled Claude tasks: the evening start (daily, about 25 s, 4 model calls), the
+morning check (daily, about 30 s, 5 calls) and an ENTSO-E outage check (weekly, left from 9 September).
+Their logs carry no token counts; estimated at about $0.15–0.25 a run at API prices. The working
+sessions are measured, from the four session records on this laptop (9 November to 15 December): 174
+million tokens read from the cache, 6.7 million written to it, 0.9 million written out, roughly $100 at
+Opus 5.5 API prices; 14 December alone, 180 calls and 30.8 million tokens read, about $15. Late in a
+long session each step re-reads 300,000 to 600,000 tokens of conversation.
+**Decided with the user** (decisions.md): the trial gets a second period, 20 December to 31 March 2027,
+scored apart from the first, with the last try at about 23:00; days without a plan stay out of the score
+and are counted beside it (uptime); stage 5 closes on the rerun without waiting for March; the scheduled
+tasks move to a cheaper model; the outage check is switched off.
+**Done:** the outage check is disabled; the evening start and the morning check run on Haiku 5.5, their
+setup otherwise identical (checked by comparing the task listings before and after). A partial update
+of a task's job setup is refused: the whole setup has to be sent. Tested once each at about 16:00: the
+evening start dispatched run 49569294760, which ended after 53 s doing nothing, as any start before
+18:00 does; the morning check rated 15 December OK with the same figures (85.68 of 96.20 EUR, 89 %),
+started the alarm once (green), and wrote nothing to issue #1, whose line and comment for the day
+already existed. Milestone refresh: decisions.md, README, plan page (v49).
+
 ---
 
 ### Next — next session
 
-**Stage 5: the trial runs to 18 December (step 8); the drift checks are done (step 9, 10 December);
-the page's second version was redesigned on 14 December and stays open until the trial ends (step 10);
-the rerun (step 11) is next, beside the trial's last evenings.** By delivery day: 20, 25, 26, 27, 29
+**Stage 5: the trial's first period runs to 18 December (step 8), a second follows from 20 December
+to 31 March 2027 (decided 15 December); the drift checks are done (step 9, 10 December); the page's
+second version was redesigned on 14 December, and part 4 is adjusted after 18 December (step 10); the
+rerun (step 11) is next, beside the trial's last evenings.** By delivery day: 20, 25, 26, 27, 29
 and 30 November and 9, 13, 14 and 15 December on the average; 21 to 24 November, 10 and 12 December on
 the simple rule; 28 November, 1 to 8 December and 11 December without a plan. End 18 December. Headline
 unchanged: strict bids on LEAR **90.1 %**. 447 green.
@@ -4582,17 +4614,24 @@ unchanged: strict bids on LEAR **90.1 %**. 447 green.
    paid and 16 December planned on the evening of the 15th, 24 rows for each following day; the last
    evening that plans is 17 December, planning the 18th; the evening of the 18th only pays. If a
    `trial` run starts after 18:07, read the routine's log: it means the new retry loop was used.
-2. The morning check starts the alarm by itself (first seen 10 December, email 08:07).
-   After 18 December: decide together whether the daily run continues; nothing runs on by itself.
-   If it continues, decide too whether the evening's last try moves from about 21:00 to about 23:00
-   (left as it is until then, decided 10 December; see decisions.md).
+   **Both scheduled tasks run on Haiku 5.5 since 15 December:** on the first evenings and mornings,
+   check their logs once (the evening's dispatch, the morning's line in issue #1).
+2. **19 December, before 18:05: set up period 2** (decided 15 December). In `scripts/trial.py` the end
+   date 31 March 2027 and the later last try (about 23:00); in `trial.yml` the time limit, about 360
+   minutes; the alarm's end date; both tasks' instructions ("four-week trial", "until 18 December",
+   "Trial over" after 19 December) and the evening start's cron as `CRON_TZ=Europe/Berlin 5 18 * * *`.
+   19 December has no plan; the first planned day is the 20th. Score each period on its own, uptime
+   beside it; a committed command for the replay by month, so period 2 can be set beside January to
+   March 2026. Tests first, each failed by a planted bug.
 3. **The rerun from scratch (step 11), next**, beside the trial's last evenings (decided 15 December; it
    no longer waits for the page). Never commit while an evening runs (18:05 until its commit, up to about
-   23:00); pull before pushing. Stage 5 closes on its number, once the page is settled too.
-4. **The page (step 10) after 18 December:** decide with the user whether part 4 needs adjusting once the
-   trial has ended (what it says after the end; whether the daily run continues). Left out by decision:
-   2026 as a period, the alarm limits.
-5. After the trial: the simple rule with no prices writes an idle, flagged day instead of crashing.
+   23:00; from period 2 up to about 23:30); pull before pushing. Stage 5 closes on its number, once part 4
+   is adjusted too, without waiting for period 2.
+4. **The page (step 10) after 18 December:** part 4 shows the trial's two periods apart, each with its
+   score and uptime, against the replay's same months (decided 15 December). Left out by decision: the
+   alarm limits.
+5. At the switch to period 2: the simple rule with no prices writes an idle, flagged day instead of
+   crashing (the code was frozen until period 1 ends).
 6. The sleeping Streamlit page: a plain browser load shows only the wake button (10 December); a click
    woke it. Decide whether that matters before building any keep-awake job.
 7. Bump the actions to their Node 24 versions (a warning on every run).
