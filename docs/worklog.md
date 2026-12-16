@@ -4640,8 +4640,8 @@ would cost each series about 5½ minutes of waits every evening. Instead the clo
 (`rerun-logs/rerun.sh`, not committed) repeats `just pull` up to three times, five minutes apart, and
 only after "Pull failed" (a revision also exits 1 and still stops the list): a repeat only extends
 what is cached and never replaces a value, so it is what a reader would do by hand. Restarted at
-14:10. So the fresh copy comes in pieces, all pulled on 16 December: day-ahead price created by the
-first try and extended at 13:27, the load forecast at 13:55, the other three from 14:10.
+14:07. So the fresh copy comes in pieces, all pulled on 16 December: day-ahead price created by the
+first try and extended at 13:27, the load forecast at 13:55, the other three from 14:07.
 
 ---
 
@@ -4682,7 +4682,7 @@ unchanged: strict bids on LEAR **90.1 %**. 447 green.
    beside it; a committed command for the replay by month, so period 2 can be set beside January to
    March 2026. Tests first, each failed by a planted bug.
 3. **The rerun from scratch (step 11), next**, beside the trial's last evenings (decided 15 December; it
-   no longer waits for the page). **Running since 16 December 14:10** in
+   no longer waits for the page). **Running since 16 December 14:07** in
    `../battery-storage-backtest-rerun`, on branch `pull-retries` (`1640b62`, see 16 December), to
    about 22:30; `rerun-logs/steps.log` there says where it is.
    **After the evening of 18 December commits: merge `pull-retries` into main with a merge commit,
