@@ -4627,6 +4627,12 @@ unchanged: strict bids on LEAR **90.1 %**. 447 green.
    no longer waits for the page). Never commit while an evening runs (18:05 until its commit, up to about
    23:00; from period 2 up to about 23:30); pull before pushing. Stage 5 closes on its number, once part 4
    is adjusted too, without waiting for period 2.
+   **Timetable (agreed 15 December):** Wednesday 16 December, morning: a fresh clone in a separate
+   folder (its own `.venv`, a copy of `.env` for the token), then the README's *Reproduce it* list,
+   about 8½ hours of machine time, the download first so it is done before the evening's own; the laptop
+   kept awake with `caffeinate`. Runs may go past 18:05: they write only in their own folder. While they
+   run, build the command that says how far each number and the raw data moved, committed before 18:05.
+   Thursday 17 December: compare, record, refresh the plan.
 4. **The page (step 10) after 18 December:** part 4 shows the trial's two periods apart, each with its
    score and uptime, against the replay's same months (decided 15 December). Left out by decision: the
    alarm limits.
