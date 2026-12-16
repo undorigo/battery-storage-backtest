@@ -9,6 +9,8 @@
 # ─────────────────────────────────────────────────────────────────────────────
 
 entsoe-py==0.8.1        # ENTSO-E transport + XML parsing; reads ENTSOE_API_KEY itself
+requests==2.34.2        # entsoe-py's HTTP session, built here so a 5xx is asked again
+urllib3==2.7.0          # the retry rule that session follows: waits, codes, how many
 pandas==3.0.5           # tz-aware DatetimeIndex is the backbone of every series here
 numpy==2.4.6            # pandas's own array library; imported directly for the 24-slot grid
 pyarrow==25.0.1         # parquet engine; preserves the UTC index on round-trip
