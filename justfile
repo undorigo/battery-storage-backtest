@@ -101,6 +101,11 @@ significance:
 final-score what="points":
     {{py}} -m scripts.final_score {{what}}
 
+# Stage 5's rerun from scratch: how far the raw data and every score moved in a fresh clone
+# that ran the README's "Reproduce it" list. Run here, naming the clone. Offline, reads only.
+rerun-diff clone:
+    {{py}} -m scripts.rerun_diff {{clone}}
+
 # Stage 5: one evening, by hand. Pulls the last two weeks (needs a token), pays every day in
 # reports/daily.csv whose prices have cleared, then forecasts and plans tomorrow and writes it.
 # Run after 18:00, when tomorrow's wind and solar forecast is out; about 8 minutes, most of it
