@@ -4585,6 +4585,30 @@ evening start dispatched run 49569294760, which ended after 53 s doing nothing, 
 started the alarm once (green), and wrote nothing to issue #1, whose line and comment for the day
 already existed. Milestone refresh: decisions.md, README, plan page (v49).
 
+### 16 December 2026
+
+**Status check: the evening start runs on Haiku; the morning check wrote nothing, fixed.** The evening of
+15 December started at 18:05 and committed 16 December's rows on the average at 18:32 (`27c31a9`). Paid:
+15 December 45 of 52 EUR (87 %). So far 27 delivery days: 11 on the average, 6 on the simple rule, 10
+without a plan; 15 paid, 1,190 of 1,483 EUR (80.3 %), the average 901 of 1,060 (85.1 %, 10 days). The
+morning check (Haiku) started the alarm at 08:07 and rated the day OK, but wrote neither line nor comment
+to issue #1: its instructions said to write with `mcp__github__*` tools, which the task has never had
+(its setup allows only Bash, Read, Glob and Grep). Sonnet's run on the 15th had found the same and
+written with `gh api` against the instructions; Haiku followed them and reported in text. Decided with
+the user: the instructions now name `gh api` for both writes (text in a file under /tmp, `-F
+body=@file`), and a failed write is reported, never worked around. The stored text was compared with
+the intended one, both copies equal. Tested at 10:33 by a run by hand: 16 December's line at the top
+of the table, 29 lines in order, none doubled, the day's comment, and a second alarm, green.
+**The rerun from scratch (step 11) started.** A clone from GitHub at `847a8cc` in
+`../battery-storage-backtest-rerun` (its own `.venv` from Python 3.11.14, a copy of `.env`, `data/`
+empty), the README's list run under `caffeinate -ims` from 10:31, the pull first; one log per step
+in the clone's `rerun-logs/`. Tests in the clean clone: 447 passed in 3 min 53 s. Found on the way:
+*Running it* still says "Expect `320 passed`, in about two minutes". **Built while it runs, with the
+user's choice of shape:** `just rerun-diff <clone>` (`66a1c22`), run here: each raw series beside the
+fresh pull (holes only where both reach, since the pull runs to tomorrow; changed values dated on the
+Berlin day), then every score row the rerun adds beside the newest published row of its key. Six
+tests, each failed by its planted bug; 453 green.
+
 ---
 
 ### Next — next session
@@ -4593,7 +4617,7 @@ already existed. Milestone refresh: decisions.md, README, plan page (v49).
 to 31 March 2027 (decided 15 December); the drift checks are done (step 9, 10 December); the page's
 second version was redesigned on 14 December, and part 4 is adjusted after 18 December (step 10); the
 rerun (step 11) is next, beside the trial's last evenings.** By delivery day: 20, 25, 26, 27, 29
-and 30 November and 9, 13, 14 and 15 December on the average; 21 to 24 November, 10 and 12 December on
+and 30 November and 9, 13, 14, 15 and 16 December on the average; 21 to 24 November, 10 and 12 December on
 the simple rule; 28 November, 1 to 8 December and 11 December without a plan. End 18 December. Headline
 unchanged: strict bids on LEAR **90.1 %**. 447 green.
 
@@ -4614,17 +4638,21 @@ unchanged: strict bids on LEAR **90.1 %**. 447 green.
    paid and 16 December planned on the evening of the 15th, 24 rows for each following day; the last
    evening that plans is 17 December, planning the 18th; the evening of the 18th only pays. If a
    `trial` run starts after 18:07, read the routine's log: it means the new retry loop was used.
-   **Both scheduled tasks run on Haiku 5.5 since 15 December:** on the first evenings and mornings,
-   check their logs once (the evening's dispatch, the morning's line in issue #1).
+   Both scheduled tasks run on Haiku 5.5 since 15 December, checked 16 December; the morning check
+   writes with `gh api` since then (see 16 December): look at its line on the 17th once.
 2. **19 December, before 18:05: set up period 2** (decided 15 December). In `scripts/trial.py` the end
    date 31 March 2027 and the later last try (about 23:00); in `trial.yml` the time limit, about 360
    minutes; the alarm's end date; both tasks' instructions ("four-week trial", "until 18 December",
-   "Trial over" after 19 December) and the evening start's cron as `CRON_TZ=Europe/Berlin 5 18 * * *`.
+   "Trial over" after 19 December; keep the morning's `gh api` paragraph) and the evening start's cron as `CRON_TZ=Europe/Berlin 5 18 * * *`.
    19 December has no plan; the first planned day is the 20th. Score each period on its own, uptime
    beside it; a committed command for the replay by month, so period 2 can be set beside January to
    March 2026. Tests first, each failed by a planted bug.
 3. **The rerun from scratch (step 11), next**, beside the trial's last evenings (decided 15 December; it
-   no longer waits for the page). Never commit while an evening runs (18:05 until its commit, up to about
+   no longer waits for the page). **Running since 16 December 10:31** in
+   `../battery-storage-backtest-rerun`, to about 19:00; `rerun-logs/steps.log` there says where it is.
+   Never pull into the clone before its chain ends: its runs stamp rows with its commit. Then
+   `just rerun-diff ../battery-storage-backtest-rerun` here, and fix *Running it*'s "320 passed".
+   Never commit while an evening runs (18:05 until its commit, up to about
    23:00; from period 2 up to about 23:30); pull before pushing. Stage 5 closes on its number, once part 4
    is adjusted too, without waiting for period 2.
    **Timetable (agreed 15 December):** Wednesday 16 December, morning: a fresh clone in a separate
