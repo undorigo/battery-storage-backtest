@@ -4608,6 +4608,17 @@ user's choice of shape:** `just rerun-diff <clone>` (`66a1c22`), run here: each 
 fresh pull (holes only where both reach, since the pull runs to tomorrow; changed values dated on the
 Berlin day), then every score row the rerun adds beside the newest published row of its key. Six
 tests, each failed by its planted bug; 453 green.
+**The pull failed three times: ENTSO-E degraded from about 11:00.** At 11:00, 29 minutes in (day-ahead
+price done), a month of load forecast got HTTP 599, and the pull, which never retries, stopped the list.
+Retried at 11:01: 599 on the first request. ENTSO-E's own answer, read from one request: gateway
+`connectTimeout`, "Unable to access service within time limit": their side, not a block on the token
+(without a token the API answered 401, in 18 s). A probe for one day got 200 at 11:03, and the restart
+it set off failed three seconds later on a year of prices: small requests got through, year-long ones
+timed out, so a one-day probe proves nothing. Decided with the user: probe with the pull's own first
+request (a year of prices) every 15 minutes and restart the list once, not after 16:30, so the download
+ends before the evening's at 18:05; otherwise tomorrow. Also found: a failed request's message prints
+the URL with the token in it (here only in the clone's uncommitted logs; on GitHub, masked only if the
+token is a registered secret, not checked).
 
 ---
 
@@ -4648,8 +4659,9 @@ unchanged: strict bids on LEAR **90.1 %**. 447 green.
    beside it; a committed command for the replay by month, so period 2 can be set beside January to
    March 2026. Tests first, each failed by a planted bug.
 3. **The rerun from scratch (step 11), next**, beside the trial's last evenings (decided 15 December; it
-   no longer waits for the page). **Running since 16 December 10:31** in
-   `../battery-storage-backtest-rerun`, to about 19:00; `rerun-logs/steps.log` there says where it is.
+   no longer waits for the page). **Set up on 16 December** in `../battery-storage-backtest-rerun`;
+   the pull failed on an ENTSO-E outage (see 16 December), and `rerun-logs/probe.log` there says
+   whether the list restarted by 16:30; `rerun-logs/steps.log` says where it is.
    Never pull into the clone before its chain ends: its runs stamp rows with its commit. Then
    `just rerun-diff ../battery-storage-backtest-rerun` here, and fix *Running it*'s "320 passed".
    Never commit while an evening runs (18:05 until its commit, up to about
