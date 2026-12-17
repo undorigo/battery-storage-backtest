@@ -4643,6 +4643,30 @@ what is cached and never replaces a value, so it is what a reader would do by ha
 14:07. So the fresh copy comes in pieces, all pulled on 16 December: day-ahead price created by the
 first try and extended at 13:27, the load forecast at 13:55, the other three from 14:07.
 
+### 17 December 2026
+
+**Status check: the evening of the 16th ran; the morning check wrote by itself.** The evening of 16
+December started at 18:05, ran 26 minutes and committed 17 December's rows on the average at 18:31
+(`44a73f9`). Paid: 16 December 48 of 54 EUR (90 %). So far 28 delivery days: 12 on the average, 6 on
+the simple rule, 10 without a plan; 16 paid, 1,239 of 1,537 EUR (80.6 %), the average 950 of 1,114
+(85.3 %, 11 days), the simple rule 289 of 423 (68.2 %). The morning check (Haiku) wrote its line and
+comment to issue #1 at 08:03 with `gh api`, unaided: both tasks are checked on Haiku.
+**The rerun's pull, the rest of 16 December.** The try from 14:07 cached wind and solar (15:26) and
+actual load (15:55), then failed at 16:38, 43 minutes into actual generation, on a read timeout (no
+answer within 90 s), which neither the new retry nor entsoe-py's own handling repeats. The repeat at
+16:43 failed after 17 minutes, on day-ahead price, the same way. **Corrected: a repeated `just pull`
+fetches every series' whole history again** and compares it with the cache (that is how it finds a
+revision), so a try costs the full pull, about 2½ hours at that day's speed, not only what is missing.
+Stopped by hand at 17:01, before the third try. Decided with the user (answered the next morning): wait
+a day for ENTSO-E rather than retry slow reads in code, or finish with `just pull recent`.
+**Restarted at 10:31, from an empty `data/`.** Six requests of the kinds the pull makes (a year of
+prices, a month of wind and solar, a day of generation) all got 200 between 10:29 and 10:31, in 14 to
+27 s each. The four series of 16 December moved to the clone's `rerun-logs/raw-16dec/`, not deleted:
+the full pull downloads everything anyway, a day-old cache could stop the list on any overnight
+correction of recent hours (ENTSO-E revises the actuals), and an empty one makes the fresh copy one
+pull on one day. The same run script, up to three tries. Expected to end about 21:30; the comparison
+moves to Friday 18 December.
+
 ---
 
 ### Next — next session
@@ -4651,9 +4675,9 @@ first try and extended at 13:27, the load forecast at 13:55, the other three fro
 to 31 March 2027 (decided 15 December); the drift checks are done (step 9, 10 December); the page's
 second version was redesigned on 14 December, and part 4 is adjusted after 18 December (step 10); the
 rerun (step 11) is next, beside the trial's last evenings.** By delivery day: 20, 25, 26, 27, 29
-and 30 November and 9, 13, 14, 15 and 16 December on the average; 21 to 24 November, 10 and 12 December on
+and 30 November and 9, 13, 14, 15, 16 and 17 December on the average; 21 to 24 November, 10 and 12 December on
 the simple rule; 28 November, 1 to 8 December and 11 December without a plan. End 18 December. Headline
-unchanged: strict bids on LEAR **90.1 %**. 447 green.
+unchanged: strict bids on LEAR **90.1 %**. 453 green.
 
 #### Recap questions
 
@@ -4668,12 +4692,11 @@ unchanged: strict bids on LEAR **90.1 %**. 447 green.
 #### Then, in order
 
 1. **First thing every session:** issue #1, and GitHub's run list (one `trial` run each evening near
-   18:05, one `alarm` run each morning near 08:07, both `workflow_dispatch`). Expected next: 15 December
-   paid and 16 December planned on the evening of the 15th, 24 rows for each following day; the last
-   evening that plans is 17 December, planning the 18th; the evening of the 18th only pays. If a
-   `trial` run starts after 18:07, read the routine's log: it means the new retry loop was used.
-   Both scheduled tasks run on Haiku 5.5 since 15 December, checked 16 December; the morning check
-   writes with `gh api` since then (see 16 December): look at its line on the 17th once.
+   18:05, one `alarm` run each morning near 08:07, both `workflow_dispatch`). Expected next: the
+   evening of 17 December pays the 17th and plans the 18th, 24 rows, the last evening that plans; the
+   evening of the 18th only pays. If a `trial` run starts after 18:07, read the routine's log: it
+   means the new retry loop was used. Both scheduled tasks run on Haiku 5.5 since 15 December; the
+   morning check writes with `gh api` since 16 December, and did so unaided on the 17th.
 2. **19 December, before 18:05: set up period 2** (decided 15 December). In `scripts/trial.py` the end
    date 31 March 2027 and the later last try (about 23:00); in `trial.yml` the time limit, about 360
    minutes; the alarm's end date; both tasks' instructions ("four-week trial", "until 18 December",
@@ -4682,9 +4705,9 @@ unchanged: strict bids on LEAR **90.1 %**. 447 green.
    beside it; a committed command for the replay by month, so period 2 can be set beside January to
    March 2026. Tests first, each failed by a planted bug.
 3. **The rerun from scratch (step 11), next**, beside the trial's last evenings (decided 15 December; it
-   no longer waits for the page). **Running since 16 December 14:07** in
-   `../battery-storage-backtest-rerun`, on branch `pull-retries` (`1640b62`, see 16 December), to
-   about 22:30; `rerun-logs/steps.log` there says where it is.
+   no longer waits for the page). **Running since 17 December 10:31**, from an empty
+   `data/` (see 17 December), in `../battery-storage-backtest-rerun`, on branch `pull-retries`
+   (`1640b62`, see 16 December), to about 21:30; `rerun-logs/steps.log` there says where it is.
    **After the evening of 18 December commits: merge `pull-retries` into main with a merge commit,
    not a rebase or squash**, so the commit the rerun's rows are stamped with stays in main's history.
    Never pull into the clone before its chain ends: its runs stamp rows with its commit. Then
@@ -4697,7 +4720,8 @@ unchanged: strict bids on LEAR **90.1 %**. 447 green.
    about 8½ hours of machine time, the download first so it is done before the evening's own; the laptop
    kept awake with `caffeinate`. Runs may go past 18:05: they write only in their own folder. While they
    run, build the command that says how far each number and the raw data moved, committed before 18:05.
-   Thursday 17 December: compare, record, refresh the plan.
+   Thursday 17 December: compare, record, refresh the plan. **Moved to Friday 18 December** (ENTSO-E
+   failed through 16 December, see 17 December), before 18:05 or after that evening's commit.
 4. **The page (step 10) after 18 December:** part 4 shows the trial's two periods apart, each with its
    score and uptime, against the replay's same months (decided 15 December). Left out by decision: the
    alarm limits.
