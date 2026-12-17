@@ -4666,6 +4666,18 @@ the full pull downloads everything anyway, a day-old cache could stop the list o
 correction of recent hours (ENTSO-E revises the actuals), and an empty one makes the fresh copy one
 pull on one day. The same run script, up to three tries. Expected to end about 21:30; the comparison
 moves to Friday 18 December.
+**The rerun is done: every published number came back exactly.** The pull went through on its first
+try (10:31 to 12:52, 140 min), then the forecasts (37 min), the ranges (265), the battery (under 1) and
+2026 (115), every step rc 0, ending 19:51, 9 h 20 min in all. With the evening's commit in (`aca599f`),
+`just rerun-diff ../battery-storage-backtest-rerun` here: all 25 score rows equal to the newest
+published ones, the largest change 0.0 (checked beyond the printed four decimals). Raw data, where both
+copies reach (to 6 November): prices and wind and solar identical since 2018; actual load and
+generation restated by ENTSO-E for all of August and September 2026 and the provisional day and a half
+before 6 November (no forecast reads them); the load forecast for 7 November 11 to 42 MW higher than
+at 12:29 on 6 November, 0.05 %, recorded as a Contract 1 note, not acted on. Recorded in
+`decisions.md` and the README (`7d5fd02`), *Running it* now says 453 tests; the plan page refreshed
+(header, facts, *Where things stand*, both stage tables, step 11, *Roughly when*). Found: `rerun-diff`
+prints `nan → nan +nan` for columns a row does not have; cosmetic, left.
 
 ---
 
@@ -4674,7 +4686,7 @@ moves to Friday 18 December.
 **Stage 5: the trial's first period runs to 18 December (step 8), a second follows from 20 December
 to 31 March 2027 (decided 15 December); the drift checks are done (step 9, 10 December); the page's
 second version was redesigned on 14 December, and part 4 is adjusted after 18 December (step 10); the
-rerun (step 11) is next, beside the trial's last evenings.** By delivery day: 20, 25, 26, 27, 29
+rerun (step 11) was done on 17 December, every number exact.** By delivery day: 20, 25, 26, 27, 29
 and 30 November and 9, 13, 14, 15, 16 and 17 December on the average; 21 to 24 November, 10 and 12 December on
 the simple rule; 28 November, 1 to 8 December and 11 December without a plan. End 18 December. Headline
 unchanged: strict bids on LEAR **90.1 %**. 453 green.
@@ -4704,24 +4716,15 @@ unchanged: strict bids on LEAR **90.1 %**. 453 green.
    19 December has no plan; the first planned day is the 20th. Score each period on its own, uptime
    beside it; a committed command for the replay by month, so period 2 can be set beside January to
    March 2026. Tests first, each failed by a planted bug.
-3. **The rerun from scratch (step 11), next**, beside the trial's last evenings (decided 15 December; it
-   no longer waits for the page). **Running since 17 December 10:31**, from an empty
-   `data/` (see 17 December), in `../battery-storage-backtest-rerun`, on branch `pull-retries`
-   (`1640b62`, see 16 December), to about 21:30; `rerun-logs/steps.log` there says where it is.
-   **After the evening of 18 December commits: merge `pull-retries` into main with a merge commit,
-   not a rebase or squash**, so the commit the rerun's rows are stamped with stays in main's history.
-   Never pull into the clone before its chain ends: its runs stamp rows with its commit. Then
-   `just rerun-diff ../battery-storage-backtest-rerun` here, and fix *Running it*'s "320 passed".
-   Never commit while an evening runs (18:05 until its commit, up to about
-   23:00; from period 2 up to about 23:30); pull before pushing. Stage 5 closes on its number, once part 4
-   is adjusted too, without waiting for period 2.
-   **Timetable (agreed 15 December):** Wednesday 16 December, morning: a fresh clone in a separate
-   folder (its own `.venv`, a copy of `.env` for the token), then the README's *Reproduce it* list,
-   about 8½ hours of machine time, the download first so it is done before the evening's own; the laptop
-   kept awake with `caffeinate`. Runs may go past 18:05: they write only in their own folder. While they
-   run, build the command that says how far each number and the raw data moved, committed before 18:05.
-   Thursday 17 December: compare, record, refresh the plan. **Moved to Friday 18 December** (ENTSO-E
-   failed through 16 December, see 17 December), before 18:05 or after that evening's commit.
+3. **The rerun from scratch (step 11): done 17 December**, 25 of 25 numbers exact (see 17 December).
+   Left: **after the evening of 18 December commits, merge `pull-retries` into main with a merge
+   commit, not a rebase or squash**, so `1640b62`, which the rerun's rows are stamped with, stays in
+   main's history; then *Running it*'s count becomes 457 (the branch's four retry tests), and the
+   README's "in main once the trial's first period has ended" can go. The clone
+   (`../battery-storage-backtest-rerun`, its logs hold the token: never commit them) can be deleted
+   after the merge. Never commit while an evening runs (18:05 until its commit, up to about 23:00; from
+   period 2 up to about 23:30); pull before pushing. Stage 5 closes on its number, once part 4 is
+   adjusted too, without waiting for period 2.
 4. **The page (step 10) after 18 December:** part 4 shows the trial's two periods apart, each with its
    score and uptime, against the replay's same months (decided 15 December). Left out by decision: the
    alarm limits.
