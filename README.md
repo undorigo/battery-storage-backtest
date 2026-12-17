@@ -15,6 +15,9 @@ prices are known. How much of the possible money does a price forecast actually 
 **The answer: 90.1 %** of what the battery could have earned if tomorrow's prices had been known.
 Tested on 2024–25, two years kept aside until the end and checked once.
 
+**And it reproduces.** A fresh copy of this repository, with all its data downloaded again from ENTSO-E
+on 17 December 2026, gave every published score back to the last digit ([how](#reproduce-it)).
+
 **See it on a page:** <https://battery-storage-backtest-aqevrymuvf2pb9jrjpmxc9.streamlit.app/>. Pick any day of 2023–25 and see what the battery bought and sold,
 against the best it could have done. After 12 hours without visitors the free host puts the page to
 sleep: one click on *Yes, get this app back up!* wakes it.
@@ -91,10 +94,15 @@ Python 3.11 and a free ENTSO-E account, which provides the data token. Step-by-s
 steps, and a step can run over an hour: **a quiet terminal is normal, not a crash.** Each long run
 says at its start how long it takes.
 
+**Run from scratch on 17 December 2026**, in a fresh copy with an empty `data/`, this list gave all 25
+published scores back unchanged, to the last digit. The data had moved only where ENTSO-E later
+corrected its measured load and generation, which no forecast reads. `just rerun-diff <folder>` shows
+how far a rerun in another folder moved ([the record](docs/decisions.md)).
+
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m pytest tests/ -q     # every test, offline, ~4 min
-just pull                                # the data, over an hour
+just pull                                # the data, over an hour (2⅓ h on a slow day)
 just final-score                         # forecasts for 2024–25, ~40 min
 just final-score ranges                  # their price ranges, ~4.5 h
 just final-score battery                 # the table above, under a minute
@@ -120,8 +128,8 @@ measured on the 2026 replay; `just tomorrow` does it each evening (below).
   retries until 18:40. Since then it has started on its first try every evening. The second period
   tries until about 23:00, and each period is scored on its own, with its days without a plan counted
   beside the score, not in it.
-- **Rerun from scratch, next.** Regenerate these numbers from a fresh copy with freshly pulled data.
-  ENTSO-E revises old data, so small differences are possible.
+- **Rerun from scratch: done 17 December.** A fresh copy with freshly pulled data gave every number
+  back exactly (see [Reproduce it](#reproduce-it)).
 - **Watch for drift.** Flag when forecasts or ranges start missing more than usual. Each evening
   now reads the last 28 days against two lines set on 2023. Read once on 2024–25, the lines flag about
   as often as on 2023; on 2026 the price range flags in a third of windows, so it is too narrow this
@@ -173,7 +181,7 @@ claim traces back to the run that produced it.
 | 2 | Retraining every day; LEAR; public holidays | **error 0.485** *(rMAE)* | **done** 14 Oct 2026 |
 | 3 | A price range around each forecast | **pinball 4.655** | **done** 19 Oct 2026 |
 | 4 | The battery: a plan, bids with price limits, earnings | **90.1 % of the best possible** | **done** 27 Oct 2026 |
-| 5 | A web page, a daily run, drift checks, a rerun from scratch | reproducibility | **under way**: trial since 19 Nov, nine evenings lost; drift checks done 10 Dec; page v2 redesigned 14 Dec, part 4 adjusted after 18 Dec; the rerun next; the trial's second period to 31 Mar 2027 |
+| 5 | A web page, a daily run, drift checks, a rerun from scratch | reproducibility | **under way**: trial since 19 Nov, nine evenings lost; drift checks done 10 Dec; page v2 redesigned 14 Dec, part 4 adjusted after 18 Dec; **rerun done 17 Dec: 25 of 25 numbers exact**; the trial's second period to 31 Mar 2027 |
 
 **How forecast error is scored.** Our average miss divided by a simple rule's average miss (*rMAE*):
 below 1 beats the rule. Until 15 October the rule was "same hour last week". Since then it is the
@@ -313,8 +321,11 @@ reading. The order:
 6. **A rerun from scratch**, a fresh copy with freshly pulled data, and a command that says how far
    each number moved. That distance is stage 5's headline (*reproducibility*).
    Stage 5 closes on this number (decided 12 November), without waiting for the trial's second period
-   (15 December). **Next**, beside the trial's last evenings
-   (decided 15 December): it no longer waits for the page, which it does not read.
+   (15 December). **Done 17 December: the distance is zero.** All 25 published scores came back to the
+   last digit. The data moved only where ENTSO-E later corrected the measured load and generation of
+   August, September and early November 2026, which no forecast reads, and the load forecast of one day by 0.05 %.
+   It took two days, not one: ENTSO-E failed at random through 16 December, so the download asks again
+   after a server error, in main once the trial's first period has ended.
 
 Nothing runs in between: the page sleeps without visitors, the trial has an end date. The full
 record, with what was rejected, is in [docs/decisions.md](docs/decisions.md).
@@ -345,7 +356,7 @@ closed on 10 December, and the page's second version had its first cut the same 
 redesigned with the user on 14 December and stays open until the trial ends, in case it needs
 adjusting. The rerun goes first, beside the trial's last evenings (decided 15 December), and stage 5
 closes once both are done. The same day the trial got a second period, to 31 March 2027, which stage 5
-does not wait for.
+does not wait for. The rerun was done on 17 December, a day late because ENTSO-E kept failing.
 
 | Stage | Estimate | Ends around |
 |---|---|---|
@@ -353,7 +364,7 @@ does not wait for.
 | 3 | done | 19 October 2026 |
 | 4 | done | 27 October 2026 |
 | 4½ | revenue check, summary, README: done 30 Oct | — |
-| 5 | 15 Dec: drift checks done, page v2 redesigned; the rerun left (about a day and a half), then part 4 adjusted after 18 December | soon after 18 December; the trial's second period runs to 31 March 2027 |
+| 5 | 17 Dec: drift checks done, page v2 redesigned, the rerun done; part 4 adjusted after 18 December | soon after 18 December; the trial's second period runs to 31 March 2027 |
 
 ## Market, split and battery
 
@@ -549,7 +560,7 @@ That's the whole setup. `pip install` writes into `.venv/` on disk, so it persis
 never repeat it unless `requirements.txt` changes, and you never need to "activate"
 anything, because every command below names the interpreter explicitly.
 
-Expect `320 passed`, in about two minutes. The commands that regenerate each result are under
+Expect `453 passed`, in about four minutes. The commands that regenerate each result are under
 [Reproduce it](#reproduce-it).
 
 ### See it work, without a token

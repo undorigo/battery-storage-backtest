@@ -1462,3 +1462,48 @@ committed. On 19 December, before 18:05: the end date, the later last try and th
 `scripts/trial.py` and `trial.yml`; the alarm's end date; and the two tasks' instructions, which still
 say "four-week trial" and "until 18 December", with the evening start's time zone. **Contracts:** none
 touched.
+
+### Measured 17 December: the rerun from scratch gives every number back exactly (stage 5, step 11)
+
+**All 25 published scores came back to the last digit.** A fresh clone from GitHub in its own folder,
+with its own `.venv`, a copy of `.env` for the token and an empty `data/`, ran the README's *Reproduce
+it* list from the top: the tests (447 passed in the clean clone), `just pull`, `just final-score`,
+`ranges`, `battery` and `2026`. `just rerun-diff ../battery-storage-backtest-rerun` then set each score
+row the rerun wrote beside the newest published row of the same model, split and window: 7 error rows
+(LEAR's rMAE 0.485 against the field's rule), 2 range rows (QRA's pinball 4.655) and 16 money rows
+(strict bids 90.1 % on 2024–25 and 93.1 % on 2026 to October). The largest change in any of them is
+0.0. So on the second of the three levels this stage measures, a fresh clone with a fresh pull, the
+distance is zero. **Not in the list, so not rerun:** the 2023 runs (`just backtest`), the p-values
+(`just significance`), the drift lines and the trial's own rows.
+
+**The raw data moved only where ENTSO-E restated it, and never where a forecast reads.** The published
+cache was last pulled at 12:29 on 6 November, so the two copies were compared where both reach.
+- **Day-ahead prices and the wind and solar forecast:** identical, every quarter-hour since October 2018.
+- **The load forecast:** identical except 7 November, the day after that pull, where all 96
+  quarter-hours are now 11 to 42 MW higher (median 23 MW, 0.05 %). The grid operators changed their
+  forecast for the 7th after 12:29 on the 6th, so the stored history holds a forecast's last version,
+  not always the one known when the auction closed (Contract 1). On the one day both copies show, that
+  is a twentieth of a percent, and no scored day is touched (the replay ends 31 October). Recorded, not
+  acted on: one day shows that it happens, not how much it matters.
+- **Actual load and actual generation:** ENTSO-E restated August and September 2026 in full, every
+  quarter-hour (load by 2.5 % at the median, total generation by 1.2 %, in most fuel columns), and
+  filled in the last day and a half before 6 November, which had been provisional (load at noon on 5
+  November: 55,000 MW then, 68,000 MW now). October is unchanged so far. No forecast reads either
+  actual (Contract 1: they are the forbidden twins), so no score could move, and none did.
+
+**What it took: two days, not one.** ENTSO-E failed at random through 16 December: its gateway answered
+599 ("unable to access service within time limit"), once a 400 that the same request answered with 200
+a minute later, and twice no answer within 90 seconds. **The pull now asks again after a server error**,
+up to five times with waits (branch `pull-retries`, commit `1640b62`, which stamps the rerun's rows and
+is merged with a merge commit once the trial's period 1 has ended, so it stays in main's history). On
+17 December the list restarted from an empty cache and the pull went through on its first try. Machine
+time 9 h 20 min: the pull 140 minutes (ENTSO-E answered each request in 14 to 27 s that day), the
+forecasts 37, the ranges 265, the battery under 1, the 2026 replay 115. Rejected on the way: retrying
+a 400 (it is also ENTSO-E's answer for a window with no data, which every pull asks for at its edge, so
+each evening would wait about 5½ minutes a series); repeating a failed full pull blind (a repeat fetches
+every series' whole history again, about 2½ hours that day). Not built: asking again after a slow read;
+a day's wait was enough.
+
+**Stage 5's headline: reproducibility, 25 of 25 numbers exact.** Stage 5 closes once part 4 of the page
+is adjusted after 18 December. **Contracts:** none touched; the retry changes how the data is fetched,
+not what is kept.
