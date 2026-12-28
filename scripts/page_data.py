@@ -114,6 +114,8 @@ def shown(record: pd.DataFrame, now: pd.Timestamp) -> tuple[str, pd.Timestamp | 
 
 def reason(why: str) -> str:
     """Why a day ran on the simple rule, in plain words rather than the run's own."""
+    if "idle" in why:                                   # the rule's own old price was missing too
+        return "ENTSO-E had not published a price that even the simple rule needs, so the battery stayed idle."
     if "wind" in why or "solar" in why:
         return "ENTSO-E had not published the wind and solar forecast by the evening's last try."
     if "price" in why:

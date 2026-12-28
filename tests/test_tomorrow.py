@@ -161,6 +161,51 @@ def test_a_missing_forecast_for_yesterday_stops_lear_and_the_plan_is_the_simple_
     assert "LEAR" not in got.forecasts.columns
 
 
+# ── The simple rule without its own old price: an idle day ────────────────────
+# The rule reads one old price day: yesterday's Tuesday to Friday, last week's
+# Saturday to Monday.  On 28 November that day, the 21st, was never published; the
+# rule came out blank and the evening crashed, leaving no plan (fixed between the
+# trial's periods, decided then).  Now the day is written idle and says why: with
+# nothing to go on the battery stays empty, and the next evening pays that, 0 €.
+
+SATURDAY = pd.Timestamp("2026-11-14")                       # its rule reads the 7th's price
+
+
+def _without_prices_of(day: pd.Timestamp) -> dict[str, pd.DataFrame]:
+    """The fixture cache with one Berlin day's prices never published."""
+    cache = _cache()
+    start = pd.Timestamp(day, tz=cfg.TZ_MARKET).tz_convert("UTC")
+    prices = cache["day_ahead_price"]
+    gone = (prices.index >= start) & (prices.index < start + pd.Timedelta(days=1))
+    cache["day_ahead_price"] = prices[~gone]
+    return cache
+
+
+@pytest.fixture(scope="module")
+def idle() -> T.Day:
+    """28 November's case: a Saturday whose rule reads a day ENTSO-E never published."""
+    return _run(_without_prices_of(SATURDAY - pd.Timedelta(days=7)), SATURDAY)
+
+
+def test_without_the_rules_old_price_the_day_is_idle_and_says_why(idle):
+    assert idle.complete                                    # D's own inputs are all there
+    assert idle.plan_on == "simple rule"
+    assert "; simple rule: price missing too, so the battery stays idle" in idle.why
+    assert "naive (field)" not in idle.forecasts.columns
+    assert idle.schedule.index.equals(T.real_hours(SATURDAY))
+    assert (idle.schedule[["charge", "discharge", "level"]] == 0).all().all()
+
+
+def test_an_idle_day_is_written_with_its_plan_at_zero_and_paid_at_zero(idle):
+    written = T.rows(idle, None, MADE_AT, COMMIT)
+    assert (written["plan_on"] == "simple rule").all()
+    assert written["forecast:naive (field)"].isna().all()   # the rule said nothing
+    assert (written["net:naive (field)"] == 0).all()        # the plan sent: stay idle
+    assert written["net:average"].isna().all()
+    paid = T.settle(written, _cleared(SATURDAY))
+    assert (paid["earned:naive (field)"] == 0).all() and paid["earned:ceiling"].notna().all()
+
+
 # ── The evening's rows: every decision, no money ──────────────────────────────
 # Tomorrow's rows are written before tomorrow begins: what each forecast said, and
 # what each plan would buy and sell.  The price and the euros stay blank until the
@@ -378,6 +423,17 @@ def test_the_last_try_sends_the_simple_rules_plan_flagged(tmp_path):
     record = T.read(path)
     assert (record["plan_on"] == "simple rule").all() and record["p90"].isna().all()
     assert record["why"].str.contains("wind onshore 48/96").all()
+
+
+def test_the_last_try_without_yesterdays_price_writes_an_idle_day(tmp_path):
+    # Tuesday to Friday the rule reads yesterday's price, which the count waits for:
+    # by the last try the evening writes an idle day instead of crashing.
+    path = tmp_path / "daily.csv"
+    assert _evening(_without_prices_of(DAY - pd.Timedelta(days=1)), path, last_try=True) == 0
+    record = T.read(path)
+    assert (record["day"] == "2026-11-20").all() and (record["plan_on"] == "simple rule").all()
+    assert record["why"].str.contains("price 0/96").all() and record["why"].str.contains("idle").all()
+    assert (record["net:naive (field)"] == 0).all()
 
 
 def test_tomorrow_is_the_berlin_day_after_today():

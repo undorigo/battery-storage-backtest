@@ -157,7 +157,11 @@ def _models(day: pd.Timestamp, given: Inputs, rows: pd.DataFrame,
 # Count, forecast, plan.  The plan is the average laid onto D's real hours (23, 24
 # or 25) and planned on its own, starting and ending empty, as every backtest day
 # was (Contract 4).  With an input for D incomplete nothing is fitted: the caller
-# retries in an hour, or after the last try sends this simple-rule plan.
+# retries in an hour, or after the last try sends this simple-rule plan.  If even
+# the rule's one old price day never came (28 November: the evening crashed), the
+# plan is to stay idle, said in `why`, so the day is still written and paid.
+
+IDLE = "simple rule: price missing too, so the battery stays idle"
 
 def real_hours(day: pd.Timestamp) -> pd.DatetimeIndex:
     """D's delivery hours as they happen, in UTC."""
@@ -185,12 +189,19 @@ def forecast_day(day: pd.Timestamp, given: Inputs,
         else:
             forecasts["average"] = sum(made[name] for name in ("LEAR", "tree", "straight line")) / 3
             why = ""
+    if forecasts["naive (field)"].isna().any():             # an old price day the rule reads never came
+        del forecasts["naive (field)"]                      # a blank forecast cannot be planned on
+        why = f"{why}; {IDLE}" if why else ""               # with every model made, nothing is lost
     plan_on = "simple rule" if why else "average"
     table = pd.DataFrame({name: forecasts[name] for name in FORECASTS if name in forecasts})
 
     started = time.perf_counter()
-    prices = data.from_slots(table["naive (field)" if why else "average"], real_hours(day))
-    schedule = BT.walk(prices)                              # one day, from empty, ending empty
+    hours = real_hours(day)
+    if why.endswith(IDLE):
+        schedule = pd.DataFrame(0.0, index=hours, columns=["charge", "discharge", "level"])
+    else:
+        prices = data.from_slots(table["naive (field)" if why else "average"], hours)
+        schedule = BT.walk(prices)                          # one day, from empty, ending empty
     seconds["plan"] = time.perf_counter() - started
     return Day(day=day, counts=counts, forecasts=table, plan_on=plan_on, why=why,
                schedule=schedule, seconds=seconds)
@@ -241,6 +252,8 @@ def rows(got: Day, band: pd.DataFrame | None, made_at: str, commit: str) -> pd.D
         plan = BT.walk(prices)                              # one day, from empty, ending empty
         out[f"forecast:{name}"] = prices
         out[f"net:{name}"] = plan.discharge - plan.charge
+    if got.why.endswith(IDLE):
+        out["net:naive (field)"] = 0.0                      # the plan sent: stay idle, paid at 0 €
     if band is not None:
         for level in (90, 10):
             out[f"p{level}"] = data.from_slots(band[level], hours)
