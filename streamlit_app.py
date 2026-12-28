@@ -876,7 +876,7 @@ chips = (f'<span><i style="border:1px dashed {C["ink"]}"></i>the maximum</span>'
 with card("record", "The record, day by day",
           f"Click a day to see its plan below. On a day whose prices barely move, the maximum is 0 €: "
           f"no trade pays for the energy lost in the battery. The run stops after "
-          f"{date_text(PD.LAST_DAY)}, the end of the four-week trial. <span class='chips'>{chips}</span>"):
+          f"{date_text(PD.LAST_DAY)}, the end of the trial's second period. <span class='chips'>{chips}</span>"):
     where = f"record-{on_show}"                                 # new for each day shown
     draw(st, record_strip(trial, on_show), key=where, on_select=partial(open_trial_day, where),
          selection_mode="record")

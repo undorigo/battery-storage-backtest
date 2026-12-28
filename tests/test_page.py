@@ -160,7 +160,7 @@ def _part4(page: AppTest) -> str:
 @pytest.mark.parametrize("now, says, day", [
     ("2026-12-08 21:40", "Tomorrow, Wednesday 9 December", "2026-12-09"),
     ("2026-11-21 21:40", "on the simple rule", "2026-11-22"),
-    ("2026-12-02 23:30", "the evening run did not finish", "2026-11-30"),
+    ("2026-12-02 23:50", "the evening run did not finish", "2026-11-30"),
     ("2026-12-09 15:00", "made this evening", "2026-12-09"),
     ("2027-04-02 10:00", "The trial ended on 31 March", "2026-12-09")])
 def test_part_4_says_why_and_draws_a_day(daily_at, now, says, day):

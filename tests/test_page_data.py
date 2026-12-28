@@ -119,8 +119,8 @@ def test_tomorrow_on_the_simple_rule_is_shown_as_such():
 
 
 @pytest.mark.parametrize("now, kind", [("2026-12-10 00:30", "later"), ("2026-12-10 17:59", "later"),
-                                       ("2026-12-10 18:00", "running"), ("2026-12-10 22:59", "running"),
-                                       ("2026-12-10 23:00", "missed")])
+                                       ("2026-12-10 18:00", "running"), ("2026-12-10 23:44", "running"),
+                                       ("2026-12-10 23:45", "missed")])   # the last try commits by 23:40
 def test_without_tomorrow_the_clock_says_why_and_today_is_shown(now, kind):
     record = record_of({"2026-12-09": "average", "2026-12-10": "simple rule"})
     assert PD.shown(record, AT(now)) == (kind, AT("2026-12-10"))
@@ -128,7 +128,7 @@ def test_without_tomorrow_the_clock_says_why_and_today_is_shown(now, kind):
 
 def test_with_today_unplanned_too_the_newest_plan_is_shown():
     record = record_of({"2026-12-08": "average"})
-    assert PD.shown(record, AT("2026-12-10 23:30")) == ("missed", AT("2026-12-08"))
+    assert PD.shown(record, AT("2026-12-10 23:50")) == ("missed", AT("2026-12-08"))
 
 
 def test_after_the_last_day_the_trial_reads_ended():
@@ -159,6 +159,16 @@ def test_the_evening_lost_to_a_sign_in_outage_says_so():
     days = PD.trial_days(record, AT("2026-12-12 14:00"))
     assert "sign-in" in days.loc["2026-12-11", "note"]
     assert days.loc["2026-12-11", "note"] != PD.NO_PLAN                  # not "did not finish": it never started
+
+
+def test_the_days_between_the_periods_and_before_period_2_was_set_up_say_so():
+    # 19 December had no plan by design; period 2 was set up only on 28 December.
+    record = record_of({"2026-12-18": "average", "2026-12-29": "average"}, paid={"2026-12-18"})
+    days = PD.trial_days(record, AT("2026-12-29 10:00"))
+    assert "between" in days.loc["2026-12-19", "note"]
+    for day in pd.date_range("2026-12-20", "2026-12-28"):
+        assert "28 December" in days.loc[day, "note"], day
+    assert days.loc["2026-12-29", "note"] == PD.NOT_PAID_YET
 
 
 def test_an_unpaid_day_before_a_paid_one_is_said_to_lack_its_prices():

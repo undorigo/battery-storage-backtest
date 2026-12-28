@@ -66,9 +66,11 @@ def hours(split: str) -> pd.DataFrame:
 # The page forecasts nothing: it shows what `reports/daily.csv` holds, committed by
 # the evening run.  What to show depends on that record and the Berlin clock alone,
 # so it is decided here, where a test can set the clock.  The evening starts at
-# 18:05 and its last try ends by about 21:30; by 23:00 a missing plan is missed.
+# 18:05 and its last try begins by 23:10 and commits by about 23:40 (period 2, from
+# 28 December); from 23:45 a missing plan is missed.
 
-EVENING, OVER = 18, 23                                 # Berlin hours: the evening starts, is over
+EVENING = 18                                           # Berlin hour the evening starts
+OVER = pd.Timedelta(hours=23, minutes=45)              # after midnight: the evening is over
 SENT = {"average": "average", "simple rule": "naive (field)"}    # plan_on: the run whose plan was sent
 NO_PLAN = "No plan: the evening run did not finish."
 NO_PRICES = "Not paid: ENTSO-E has not published this day's prices."
@@ -80,6 +82,9 @@ KNOWN_GAPS = {                                         # why each missing day is
                         "started it had been retired." for d in range(1, 9)},
     "2026-12-11": "No plan: the evening run was never started, because the GitHub sign-in that "
                   "starts it was briefly unavailable.",
+    "2026-12-19": "No plan, by design: the day between the trial's two periods.",
+    **{f"2026-12-{d}": "No plan: the trial's second period should have begun here, but it was "
+                       "only switched on on 28 December." for d in range(20, 29)},
 }
 
 
@@ -109,7 +114,7 @@ def shown(record: pd.DataFrame, now: pd.Timestamp) -> tuple[str, pd.Timestamp | 
         return "ended", day
     if now.hour < EVENING:
         return "later", day                            # made this evening
-    return ("running" if now.hour < OVER else "missed"), day
+    return ("running" if now - today < OVER else "missed"), day
 
 
 def reason(why: str) -> str:
