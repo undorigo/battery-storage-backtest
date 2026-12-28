@@ -106,6 +106,31 @@ def recent_start(cached_end: pd.Timestamp, now: pd.Timestamp | None = None) -> p
 # these, so there is exactly one definition of how this project calls ENTSO-E.  Two
 # would be free to drift apart, and the catalog exists precisely to stop that.
 
+# ENTSO-E sometimes fails at random: on 16 December 2026 its gateway answered 599,
+# "Unable to access service within time limit", to a request it had answered five
+# seconds before.  A full pull makes hundreds of requests, so a 5xx must cost a wait,
+# not the pull.  Only 5xx: a 400 is how ENTSO-E says a window has no data, and a
+# dropped connection or a slow read keep the handling they had (the library's own).
+
+RETRIES = 5                                         # then the last answer surfaces, as before
+BACKOFF = 15                                        # seconds: waits of 0, 30, 60, 120, 120
+
+
+def session(backoff: float = BACKOFF):
+    """An HTTP session that asks again after a 5xx answer, then hands back the last one."""
+    import requests                                 # imported here, as the client is
+    from requests.adapters import HTTPAdapter
+    from urllib3.util import Retry
+
+    retry = Retry(total=RETRIES, status=RETRIES, connect=0, read=False, other=0,
+                  status_forcelist=range(500, 600), allowed_methods=["GET"],
+                  backoff_factor=backoff, raise_on_status=False)   # last 5xx: raised as now
+    s = requests.Session()
+    for scheme in ("https://", "http://"):          # http too, so a local test server takes this path
+        s.mount(scheme, HTTPAdapter(max_retries=retry))
+    return s
+
+
 def client(timeout: int = 90):
     """Build an authenticated client, or say plainly what is missing."""
     load_dotenv(cfg.ROOT / ".env")                  # explicit path: the cwd may be anything
@@ -117,7 +142,7 @@ def client(timeout: int = 90):
 
     from entsoe import EntsoePandasClient          # imported here, so this module imports offline
 
-    return EntsoePandasClient(api_key=token, timeout=timeout)
+    return EntsoePandasClient(api_key=token, timeout=timeout, session=session())
 
 
 def fetch(

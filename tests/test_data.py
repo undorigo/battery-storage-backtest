@@ -11,6 +11,10 @@ every function in src.data takes a `root` argument.
 
 from __future__ import annotations
 
+import http.server
+import threading
+from types import SimpleNamespace
+
 import pandas as pd
 import pytest
 
@@ -554,3 +558,56 @@ def test_a_value_rewritten_inside_the_fortnight_is_still_caught(monkeypatch, tmp
         pd.Timestamp("2026-10-28 12:00", tz=cfg.TZ_MARKET)].iloc[0] == 999.0
     [kept] = data.archive_dir(tmp_path).glob("day_ahead_price__*.parquet")   # the old copy survives
     assert (pd.read_parquet(kept).iloc[:, 0] == 1.0).all()
+
+
+# ── Asking ENTSO-E again after a server error ─────────────────────────────────
+# On 16 December 2026 ENTSO-E's gateway answered 599 to a request it had answered
+# five seconds before, and a full pull, which makes hundreds, died on the first.  A
+# local server answers with a scripted list of codes and counts every request, so
+# the tests watch the retries happen instead of reading the settings back.
+
+@pytest.fixture
+def server():
+    """A local server answering each GET with the next scripted code; the last repeats."""
+    script, seen = [], []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            code = script[min(len(seen), len(script) - 1)]
+            seen.append(code)
+            self.send_response(code)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def log_message(self, *args):               # keep pytest's output clean
+            pass
+
+    httpd = http.server.HTTPServer(("127.0.0.1", 0), Handler)   # port 0: any free one
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    yield SimpleNamespace(url=f"http://127.0.0.1:{httpd.server_port}/api", script=script, seen=seen)
+    httpd.shutdown()
+
+
+def test_a_server_error_is_asked_again(server):
+    server.script[:] = [599, 200]
+    assert data.session(backoff=0).get(server.url).status_code == 200
+    assert server.seen == [599, 200]
+
+
+def test_after_the_last_retry_the_error_surfaces_as_before(server):
+    server.script[:] = [599]
+    answer = data.session(backoff=0).get(server.url)    # no RetryError: the library raises as now
+    assert answer.status_code == 599
+    assert len(server.seen) == 1 + data.RETRIES
+
+
+def test_a_400_is_not_asked_again(server):
+    server.script[:] = [400, 200]                       # ENTSO-E's way of saying "no data here"
+    assert data.session(backoff=0).get(server.url).status_code == 400
+    assert server.seen == [400]
+
+
+def test_the_client_talks_through_the_retrying_session(monkeypatch):
+    monkeypatch.setenv("ENTSOE_API_KEY", "not-a-real-token")
+    adapter = data.client().session.get_adapter("https://web-api.tp.entsoe.eu/api")
+    assert adapter.max_retries.total == data.RETRIES
