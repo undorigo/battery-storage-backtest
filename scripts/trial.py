@@ -1,4 +1,4 @@
-"""The four-week trial: one evening of `just tomorrow`, tried again until it answers.
+"""The trial: one evening of `just tomorrow`, tried again until it answers.
 
 Run:  python -m scripts.trial      (by `.github/workflows/trial.yml`, started at 18:05 Berlin)
 
@@ -21,13 +21,16 @@ from src import config as cfg
 from src import data
 from src import features as F
 
-# ── The four weeks ────────────────────────────────────────────────────────────
-# The first real evening is 19 November 2026 (GitHub's own timer missed the 16th
-# to the 18th), and the end moved with it (decided the 19th): the last forecast is
-# written on 17 December for the 18th, 29 evenings.  The evening of the 18th pays
-# it and forecasts nothing, so no row is left unpaid.  After that a start does nothing.
+# ── The two periods ───────────────────────────────────────────────────────────
+# Period 1 ran from 20 November to 18 December 2026 (four weeks; the evening of the
+# 18th only paid).  Period 2 runs to 31 March 2027 (decided 15 December), each
+# scored on its own: it was due to start with the evening of 19 December, was set
+# up only on 28 December, and the days between count as lost (decided 28 December).
+# The last forecast is written on 30 March for the 31st; the evening of the 31st
+# pays it and forecasts nothing.  After that a start does nothing.  This is the one
+# copy of the end date: the alarm reads it from this line (`.github/workflows/alarm.yml`).
 
-LAST_DAY = pd.Timestamp("2026-12-18")                       # the last delivery day forecast
+LAST_DAY = pd.Timestamp("2027-03-31")                       # the last delivery day forecast
 
 # ── The evening window ────────────────────────────────────────────────────────
 # GitHub fired its first three schedules 6¾ to 7¾ hours late.  Started at 02:50, the run's
@@ -40,20 +43,29 @@ LAST_DAY = pd.Timestamp("2026-12-18")                       # the last delivery 
 FIRST_HOUR, LAST_HOUR = 18, 19                              # a start from 18:00 to 19:59
 
 # ── Trying again ──────────────────────────────────────────────────────────────
-# Hourly, four tries.  Two answers mean "later": an input still short (3), and the
-# pull failed (2), which an ENTSO-E outage and a revised value both cause.  The
-# fourth try sends what it has; if even its pull fails, it runs on the cache as it
-# stands, so the evening still ends with a row.  Any other code is a fault in the
-# code, and an hour's wait would only hide it.
+# Hourly from the start, and no try begins after 23:10 Berlin (decided 15 December,
+# "about 23:00"; until 18 December the last was at about 21:00): from 18:05, six
+# tries, the last at 23:05, committed by about 23:40, before the day it plans
+# begins.  A later start gets fewer.  Each wait lasts until the next try's hour, so
+# slow tries cannot push the last one towards midnight.  Two answers mean "later":
+# an input still short (3), and the pull failed (2), which an ENTSO-E outage and a
+# revised value both cause.  The last try sends what it has; if even its pull
+# fails, it runs on the cache as it stands, so the evening still ends with a row.
+# Any other code is a fault in the code, and an hour's wait would only hide it.
 
-TRIES = 4                                                   # from 18:05: 18, 19, 20 and 21:00
-HOUR = 3600                                                 # seconds between tries
+LAST_START = pd.Timedelta(hours=23, minutes=10)             # after midnight: no try begins later
 PULL_FAILED = 2                                             # `just tomorrow`'s code when the pull fails
 LATER = (T.NOT_YET, PULL_FAILED)
 
 
+def starts(now: pd.Timestamp) -> pd.DatetimeIndex:
+    """When each try begins: hourly from `now`, none after 23:10 that day."""
+    return pd.date_range(now, now.normalize() + LAST_START, freq="h")
+
+
 def evening(now: pd.Timestamp, run, wait, written: set[str]) -> int:
-    """One evening started at `now` (Berlin wall clock).  `run(day, pay_only, last_try, pull)` is one try."""
+    """One evening started at `now` (Berlin wall clock).  `run(day, pay_only, last_try, pull)` is one
+    try; `wait(until)` returns at the Berlin time `until`."""
     today = now.normalize()
     if today > LAST_DAY:
         print(f"The trial ended with {LAST_DAY:%d %B %Y}: nothing to do.")
@@ -67,16 +79,17 @@ def evening(now: pd.Timestamp, run, wait, written: set[str]) -> int:
         print("Tomorrow is already written: the plan sent stands.")
         return 0
 
-    for n in range(1, TRIES + 1):
-        last = n == TRIES
+    times = starts(now)
+    for n in range(1, len(times) + 1):
+        last = n == len(times)
         code = run(day, pay_only, last, True)
         if code == PULL_FAILED and last:
             print("The pull failed at the last try: running on the cache as it stands.", flush=True)
             code = run(day, pay_only, last, False)
         if code not in LATER or last:
             return code
-        print(f"Try {n} of {TRIES} answered {code}: again in an hour.", flush=True)
-        wait(HOUR)
+        print(f"Try {n} of {len(times)} answered {code}: again at {times[n]:%H:%M}.", flush=True)
+        wait(times[n])
     return code
 
 
@@ -108,10 +121,17 @@ def once(day: pd.Timestamp, pay_only: bool, last_try: bool, pull: bool) -> int:
     return 0
 
 
+def berlin_now() -> pd.Timestamp:
+    return pd.Timestamp.now(tz=cfg.TZ_MARKET).tz_localize(None)   # Berlin wall clock, naive
+
+
+def wait_until(until: pd.Timestamp) -> None:
+    time.sleep(max(0.0, (until - berlin_now()).total_seconds()))   # at once if a try ran long
+
+
 def main() -> int:
-    now = pd.Timestamp.now(tz=cfg.TZ_MARKET).tz_localize(None)   # Berlin wall clock
     written = set(T.read()["day"]) if cfg.DAILY.exists() else set()
-    return evening(now, once, time.sleep, written)
+    return evening(berlin_now(), once, wait_until, written)
 
 
 if __name__ == "__main__":

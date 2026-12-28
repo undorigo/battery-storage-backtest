@@ -6,6 +6,9 @@
 # this job looks for today's rows in reports/daily.csv and fails if there are none.
 # Claude's morning check presses "Run workflow" on it at 08:00 Berlin (decided
 # 9 December): GitHub's own timer below started none of its three tries that day.
+# The end date is read from scripts/trial.py, not kept here (decided 28 December):
+# a copy of its own let the alarm fall silent with the trial when period 2 was not
+# set up on time, and nine days went unplanned without a warning.
 # ─────────────────────────────────────────────────────────────────────────────
 
 name: alarm
@@ -38,8 +41,13 @@ jobs:
         shell: bash
         run: |
           day=$(TZ=Europe/Berlin date +%F)
-          if [[ "$day" > "2026-12-18" ]]; then   # the last day forecast, LAST_DAY in trial.py
-            echo "The trial ended with 18 December 2026: nothing to check."
+          last=$(sed -nE 's/^LAST_DAY = pd\.Timestamp\("([0-9]{4}-[0-9]{2}-[0-9]{2})"\).*/\1/p' scripts/trial.py)
+          if [ -z "$last" ]; then                # the trial's one end date, unreadable: say so
+            echo "::error title=No end date::LAST_DAY could not be read from scripts/trial.py."
+            exit 1
+          fi
+          if [[ "$day" > "$last" ]]; then
+            echo "The trial ended with $last: nothing to check."
             exit 0
           fi
           rows=$(awk -F, -v day="$day" '$2 == day' reports/daily.csv | wc -l)

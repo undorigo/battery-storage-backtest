@@ -1,13 +1,14 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# The four-week trial (stage 5, step 8; decided 16 November 2026).
+# The trial (stage 5, step 8; decided 16 November 2026): period 1 to 18 December
+# 2026, period 2 to 31 March 2027 (decided 15 December).
 #
 # Each evening GitHub runs `scripts/trial.py`, which pays the days that have
 # cleared, forecasts tomorrow and writes it to reports/daily.csv, trying again
-# hourly until 22:00 if ENTSO-E is not ready.  This job then commits the rows to
-# main, so git's own timestamp shows each plan existed before its day began.
+# hourly until about 23:00 if ENTSO-E is not ready.  This job then commits the rows
+# to main, so git's own timestamp shows each plan existed before its day began.
 # Last, the drift reading (step 9) says whether the last 28 days are flagged.
 # The end date and the evening window live in trial.py: a start outside
-# 18:00-19:59 Berlin, or after 18 December, does nothing.
+# 18:00-19:59 Berlin, or after 31 March 2027, does nothing.
 # ─────────────────────────────────────────────────────────────────────────────
 
 name: trial
@@ -29,7 +30,7 @@ concurrency:
 jobs:
   evening:
     runs-on: ubuntu-latest
-    timeout-minutes: 300           # four tries an hour apart, about 3½ hours at most
+    timeout-minutes: 360           # six tries an hour apart from 18:05, done by about 23:40
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,7 +57,7 @@ jobs:
 
       - run: cp data/raw/manifest.csv "$RUNNER_TEMP/manifest.before" 2>/dev/null || true
 
-      - name: One evening, tried again hourly to 22:00
+      - name: One evening, tried again hourly to about 23:00
         env:
           ENTSOE_API_KEY: ${{ secrets.ENTSOE_API_KEY }}   # masked in the public log
         run: python -m scripts.trial
