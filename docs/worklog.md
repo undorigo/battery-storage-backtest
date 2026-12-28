@@ -4701,6 +4701,16 @@ the evening over at 23:45 (`ba722fd`, seen in Chromium); both tasks' instruction
 the 28th. Plainly: the alarm reading `trial.py` stops a half-done setup, not a missed one. Found: the
 plant script's `mv` restore can leave a stale `.pyc` (same size, same second); it now touches the file
 and clears the cache. Recorded in `decisions.md` and the README; plan page refreshed. 472 green.
+**The rerun's clone slimmed, not deleted** (the user: delete it if nothing is lost). Two things in it
+exist nowhere else: the fresh pull of 17 December (40 MB, ENTSO-E as it stood that day, which no later
+pull can give back) and the rerun's 25 score rows; `just rerun-diff ../battery-storage-backtest-rerun`,
+the check `decisions.md` names, reads both. Kept those, its MLflow runs and the logs; deleted what can
+be rebuilt: the `.venv` (821 MB, its `pip freeze` kept first as `rerun-logs/environment.txt`, since
+`requirements.txt` names only the chosen libraries), the caches and the `.env` copy. The token was in
+five pull logs (failed requests' URLs), now `REDACTED`; a search for it finds no file. 934 MB to 112 MB.
+`rerun-diff` rerun after: 25 of 25 rows +0.0000, the raw findings as recorded. Found: this shell's
+`grep` skips files git ignores, and `.env` and `*.log` both are, so it found the token nowhere; searched
+with Python instead.
 
 ---
 
@@ -4739,10 +4749,10 @@ Headline unchanged: strict bids on LEAR **90.1 %**. 472 green.
    part 4 (item 4); until then period 1's figures stay in this log only (see 28 December). Period 2's
    forecasting code stays frozen to 31 March.
 3. **The rerun from scratch (step 11): done 17 December**, 25 of 25 numbers exact; `pull-retries`
-   merged into main with a merge commit on 28 December (`fc2b0c2`). Left: the clone
-   (`../battery-storage-backtest-rerun`, its logs hold the token: never commit them) can be deleted:
-   ask the user first. Stage 5 closes on its number, once part 4 is adjusted too, without waiting for
-   period 2.
+   merged into main with a merge commit on 28 December (`fc2b0c2`). The clone
+   (`../battery-storage-backtest-rerun`) slimmed on 28 December to what `just rerun-diff` reads, its
+   logs (token masked) and the environment's freeze, 112 MB; delete it only once that check may go.
+   Stage 5 closes on its number, once part 4 is adjusted too, without waiting for period 2.
 4. **The page (step 10) after 18 December:** part 4 shows the trial's two periods apart, each with its
    score and uptime, against the replay's same months (decided 15 December). Left out by decision: the
    alarm limits.
