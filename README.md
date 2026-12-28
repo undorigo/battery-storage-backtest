@@ -25,8 +25,9 @@ sleep: one click on *Yes, get this app back up!* wakes it.
 **On trial since 19 November 2026**, in two periods: to 18 December, then to 31 March 2027. Each evening
 GitHub forecasts tomorrow and commits the plan before the day begins, so git's own timestamp shows it
 came first ([the record](reports/daily.csv), [a check each morning](../../issues/1)). It has not run
-without faults: ten days have no plan, nine of them because the job was never started, from 30 November
-to 7 December and on 10 December ([what happened](docs/decisions.md)).
+without faults: in the first period ten days have no plan, nine of them because the job was never
+started, from 30 November to 7 December and on 10 December. The second period was due on 20 December
+but was switched on only on 28 December, so nine more days have no plan ([what happened](docs/decisions.md)).
 
 | 1 MW / 2 MWh battery, per year | Earned | Share of the best possible |
 |---|---|---|
@@ -117,7 +118,7 @@ measured on the 2026 replay; `just tomorrow` does it each evening (below).
 ### Next steps
 
 - **Run it every day: on trial since 19 November**, a first period to 18 December and a second from
-  20 December to 31 March 2027. Each evening at 18:05,
+  20 December to 31 March 2027, switched on nine days late, on 28 December. Each evening at 18:05,
   when tomorrow's wind and solar forecast is on ENTSO-E (see *Limits*), GitHub runs `just tomorrow`'s
   code: it pays the days whose prices have cleared, then forecasts and plans tomorrow, and commits the
   rows. It sends the average of the three forecasts, without price limits, because that earned the most
@@ -126,8 +127,12 @@ measured on the 2026 replay; `just tomorrow` does it each evening (below).
   to 7 December the job was never started: the outside tool that started it had been retired. On
   10 December it was not started either: the routine's GitHub sign-in was briefly down, so it now
   retries until 18:40. Since then it has started on its first try every evening. The second period
-  tries until about 23:00, and each period is scored on its own, with its days without a plan counted
-  beside the score, not in it.
+  tries until about 23:00 (no try begins after 23:10, so a plan still lands before its day), and each
+  period is scored on its own, with its days without a plan counted beside the score, not in it. If even
+  the simple rule's old price is missing, the day is now written idle instead of stopping the evening.
+  Setting up the second period was a step done by hand on a set day, and it was missed: the job, its
+  alarm and the morning check all still had 18 December as the end, so each reported, correctly by its
+  own lights, that the trial was over. The alarm now reads the end date from the trial's code.
 - **Rerun from scratch: done 17 December.** A fresh copy with freshly pulled data gave every number
   back exactly (see [Reproduce it](#reproduce-it)).
 - **Watch for drift.** Flag when forecasts or ranges start missing more than usual. Each evening
@@ -181,7 +186,7 @@ claim traces back to the run that produced it.
 | 2 | Retraining every day; LEAR; public holidays | **error 0.485** *(rMAE)* | **done** 14 Oct 2026 |
 | 3 | A price range around each forecast | **pinball 4.655** | **done** 19 Oct 2026 |
 | 4 | The battery: a plan, bids with price limits, earnings | **90.1 % of the best possible** | **done** 27 Oct 2026 |
-| 5 | A web page, a daily run, drift checks, a rerun from scratch | reproducibility | **under way**: trial since 19 Nov, nine evenings lost; drift checks done 10 Dec; page v2 redesigned 14 Dec, part 4 adjusted after 18 Dec; **rerun done 17 Dec: 25 of 25 numbers exact**; the trial's second period to 31 Mar 2027 |
+| 5 | A web page, a daily run, drift checks, a rerun from scratch | reproducibility | **under way**: trial since 19 Nov, period 1 to 18 Dec, period 2 switched on 28 Dec, nine days late; drift checks done 10 Dec; page v2 redesigned 14 Dec, part 4 adjusted after 18 Dec; **rerun done 17 Dec: 25 of 25 numbers exact**; the trial's second period to 31 Mar 2027 |
 
 **How forecast error is scored.** Our average miss divided by a simple rule's average miss (*rMAE*):
 below 1 beats the rule. Until 15 October the rule was "same hour last week". Since then it is the
@@ -308,6 +313,12 @@ reading. The order:
    months. It starts with the last try moved to about 23:00. Each period is scored on its own; days
    without a plan stay out of the score and are counted beside it (*uptime*). The two scheduled Claude
    tasks run on the cheaper Haiku 5.5 from 15 December, with unchanged instructions.
+   **It started nine days late, on 28 December**: setting it up was a step done by hand on 19 December,
+   and no session came. Every part did as told: the job, the alarm and the morning check each had 18
+   December as the end, so all were green. The nine days count as lost, beside the score as decided.
+   Set up on 28 December: the end date, no try after 23:10, an idle day instead of a crash when the
+   simple rule has no price either, and the alarm reading its end date from `trial.py`, so the two can
+   no longer end apart (it could not have caught this miss, where neither was moved).
 5. **Drift checks**, beside the trial: a flag when, over 28 days, too few prices land inside the 80 % range, or the
    error drifts above its usual margin over the simple rule. Thresholds set on 2023 alone. They read the trial's
    rows and live in their own file, so the frozen code stays frozen. **Reading since 30 November** (`just
@@ -324,8 +335,8 @@ reading. The order:
    (15 December). **Done 17 December: the distance is zero.** All 25 published scores came back to the
    last digit. The data moved only where ENTSO-E later corrected the measured load and generation of
    August, September and early November 2026, which no forecast reads, and the load forecast of one day by 0.05 %.
-   It took two days, not one: ENTSO-E failed at random through 16 December, so the download asks again
-   after a server error, in main once the trial's first period has ended.
+   It took two days, not one: ENTSO-E failed at random through 16 December, so the download now asks
+   again after a server error (in main since 28 December).
 
 Nothing runs in between: the page sleeps without visitors, the trial has an end date. The full
 record, with what was rejected, is in [docs/decisions.md](docs/decisions.md).
@@ -357,6 +368,7 @@ redesigned with the user on 14 December and stays open until the trial ends, in 
 adjusting. The rerun goes first, beside the trial's last evenings (decided 15 December), and stage 5
 closes once both are done. The same day the trial got a second period, to 31 March 2027, which stage 5
 does not wait for. The rerun was done on 17 December, a day late because ENTSO-E kept failing.
+The second period was switched on on 28 December, nine days late: its setup was missed.
 
 | Stage | Estimate | Ends around |
 |---|---|---|
@@ -364,7 +376,7 @@ does not wait for. The rerun was done on 17 December, a day late because ENTSO-E
 | 3 | done | 19 October 2026 |
 | 4 | done | 27 October 2026 |
 | 4½ | revenue check, summary, README: done 30 Oct | — |
-| 5 | 17 Dec: drift checks done, page v2 redesigned, the rerun done; part 4 adjusted after 18 December | soon after 18 December; the trial's second period runs to 31 March 2027 |
+| 5 | 28 Dec: drift checks done, page v2 redesigned, the rerun done, period 2 running; part 4 adjusted next | once part 4 is adjusted; the trial's second period runs to 31 March 2027 |
 
 ## Market, split and battery
 
@@ -560,7 +572,7 @@ That's the whole setup. `pip install` writes into `.venv/` on disk, so it persis
 never repeat it unless `requirements.txt` changes, and you never need to "activate"
 anything, because every command below names the interpreter explicitly.
 
-Expect `453 passed`, in about four minutes. The commands that regenerate each result are under
+Expect `472 passed`, in about four minutes. The commands that regenerate each result are under
 [Reproduce it](#reproduce-it).
 
 ### See it work, without a token

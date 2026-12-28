@@ -4679,17 +4679,41 @@ at 12:29 on 6 November, 0.05 %, recorded as a Contract 1 note, not acted on. Rec
 (header, facts, *Where things stand*, both stage tables, step 11, *Roughly when*). Found: `rerun-diff`
 prints `nan → nan +nan` for columns a row does not have; cosmetic, left.
 
+### 28 December 2026
+
+**Asked for a status check: period 2 had never started.** Main had no commit since the evening of the
+18th. Each evening the routine started `trial` at 18:05 and `trial.py`, past its end date, stopped after
+a minute; the alarm had the same date and said "nothing to check"; issue #1 said "Trial over" every
+morning, as told, and suggested switching the routines off. All green, nine days without a plan (20 to
+28 December; decided with the user: counted as lost, period 2 keeps its 20 December start). The data
+cache stayed alive and the pull fills the gap from its last row. **Period 1, from `reports/daily.csv` in
+a scratch script** (no committed command yet, so not in the README): 29 delivery days, 13 on the
+average, 6 on the simple rule, 10 without a plan; 18 paid (the 21st still has no price): the average
+1,101 of 1,275 € (86.3 %), the simple rule 289 of 423 € (68.2 %), both 1,389 of 1,698 € (81.8 %, the
+page's figure). On the 13 average days the error was 0.435 of the field's rule and the 80 % range held
+81 % of hours. The last drift reading (18 December) flagged the range, 0.6964 against 0.7098, rMAE
+0.3869 ok; by subtraction the window's 15 replayed days held about 60 % and the trial's 13 about 81 %.
+**Then, with the user, before tonight's evening:** `pull-retries` merged (`fc2b0c2`, 457 green); period 2
+(`b10c334`: end 31 March, no try after 23:10 with waits to the hour, limit 360 min, the alarm reading
+`LAST_DAY` from `trial.py`); the idle day (`195281f`, item 5); the page's notes for 19 to 28 December and
+the evening over at 23:45 (`ba722fd`, seen in Chromium); both tasks' instructions, the evening start on
+`CRON_TZ=Europe/Berlin 5 18 * * *`. Pushing the alarm ran it: it read the date and failed, rightly, for
+the 28th. Plainly: the alarm reading `trial.py` stops a half-done setup, not a missed one. Found: the
+plant script's `mv` restore can leave a stale `.pyc` (same size, same second); it now touches the file
+and clears the cache. Recorded in `decisions.md` and the README; plan page refreshed. 472 green.
+
 ---
 
 ### Next — next session
 
-**Stage 5: the trial's first period runs to 18 December (step 8), a second follows from 20 December
-to 31 March 2027 (decided 15 December); the drift checks are done (step 9, 10 December); the page's
+**Stage 5: the trial's first period ran to 18 December (step 8); the second, 20 December to 31 March
+2027 (decided 15 December), was switched on on 28 December, nine days late; the drift checks are done (step 9, 10 December); the page's
 second version was redesigned on 14 December, and part 4 is adjusted after 18 December (step 10); the
-rerun (step 11) was done on 17 December, every number exact.** By delivery day: 20, 25, 26, 27, 29
-and 30 November and 9, 13, 14, 15, 16 and 17 December on the average; 21 to 24 November, 10 and 12 December on
-the simple rule; 28 November, 1 to 8 December and 11 December without a plan. End 18 December. Headline
-unchanged: strict bids on LEAR **90.1 %**. 453 green.
+rerun (step 11) was done on 17 December, every number exact, and `pull-retries` merged on the 28th.**
+Period 1 by delivery day: 20, 25, 26, 27, 29 and 30 November and 9, 13 to 18 December on the average;
+21 to 24 November, 10 and 12 December on the simple rule; 28 November, 1 to 8 December and 11 December
+without a plan. 19 December between the periods; 20 to 28 December without a plan (period 2 not set up).
+Headline unchanged: strict bids on LEAR **90.1 %**. 472 green.
 
 #### Recap questions
 
@@ -4705,31 +4729,25 @@ unchanged: strict bids on LEAR **90.1 %**. 453 green.
 
 1. **First thing every session:** issue #1, and GitHub's run list (one `trial` run each evening near
    18:05, one `alarm` run each morning near 08:07, both `workflow_dispatch`). Expected next: the
-   evening of 17 December pays the 17th and plans the 18th, 24 rows, the last evening that plans; the
-   evening of the 18th only pays. If a `trial` run starts after 18:07, read the routine's log: it
-   means the new retry loop was used. Both scheduled tasks run on Haiku 5.5 since 15 December; the
-   morning check writes with `gh api` since 16 December, and did so unaided on the 17th.
-2. **19 December, before 18:05: set up period 2** (decided 15 December). In `scripts/trial.py` the end
-   date 31 March 2027 and the later last try (about 23:00); in `trial.yml` the time limit, about 360
-   minutes; the alarm's end date; both tasks' instructions ("four-week trial", "until 18 December",
-   "Trial over" after 19 December; keep the morning's `gh api` paragraph) and the evening start's cron as `CRON_TZ=Europe/Berlin 5 18 * * *`.
-   19 December has no plan; the first planned day is the 20th. Score each period on its own, uptime
-   beside it; a committed command for the replay by month, so period 2 can be set beside January to
-   March 2026. Tests first, each failed by a planted bug.
-3. **The rerun from scratch (step 11): done 17 December**, 25 of 25 numbers exact (see 17 December).
-   Left: **after the evening of 18 December commits, merge `pull-retries` into main with a merge
-   commit, not a rebase or squash**, so `1640b62`, which the rerun's rows are stamped with, stays in
-   main's history; then *Running it*'s count becomes 457 (the branch's four retry tests), and the
-   README's "in main once the trial's first period has ended" can go. The clone
-   (`../battery-storage-backtest-rerun`, its logs hold the token: never commit them) can be deleted
-   after the merge. Never commit while an evening runs (18:05 until its commit, up to about 23:00; from
-   period 2 up to about 23:30); pull before pushing. Stage 5 closes on its number, once part 4 is
-   adjusted too, without waiting for period 2.
+   evening of 28 December plans the 29th, period 2's first day, and the morning of the 29th finds
+   "nothing to pay yet". An evening can now run until about 23:40 (six tries, none after 23:10): never
+   commit while one runs, 18:05 until its commit; pull before pushing. Both tasks on Haiku 5.5; the
+   evening start on Berlin time since 28 December, the morning check still on UTC (09:00 from 28 March).
+2. **Period 2's scores** (left from the setup list of 15 December): each period scored on its own, uptime
+   beside it (period 2 counts 20 to 28 December as lost, decided 28 December), and a committed command
+   for the replay by month, so period 2 can be set beside January to March 2026. Tests first. Built with
+   part 4 (item 4); until then period 1's figures stay in this log only (see 28 December). Period 2's
+   forecasting code stays frozen to 31 March.
+3. **The rerun from scratch (step 11): done 17 December**, 25 of 25 numbers exact; `pull-retries`
+   merged into main with a merge commit on 28 December (`fc2b0c2`). Left: the clone
+   (`../battery-storage-backtest-rerun`, its logs hold the token: never commit them) can be deleted:
+   ask the user first. Stage 5 closes on its number, once part 4 is adjusted too, without waiting for
+   period 2.
 4. **The page (step 10) after 18 December:** part 4 shows the trial's two periods apart, each with its
    score and uptime, against the replay's same months (decided 15 December). Left out by decision: the
    alarm limits.
-5. At the switch to period 2: the simple rule with no prices writes an idle, flagged day instead of
-   crashing (the code was frozen until period 1 ends).
+5. Done 28 December: the simple rule with no prices writes an idle, flagged day (`195281f`). How such a
+   day is scored is decided with item 2.
 6. The sleeping Streamlit page: a plain browser load shows only the wake button (10 December); a click
    woke it. Decide whether that matters before building any keep-awake job.
 7. Bump the actions to their Node 24 versions (a warning on every run).

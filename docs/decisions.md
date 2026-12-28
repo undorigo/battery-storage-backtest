@@ -1507,3 +1507,65 @@ a day's wait was enough.
 **Stage 5's headline: reproducibility, 25 of 25 numbers exact.** Stage 5 closes once part 4 of the page
 is adjusted after 18 December. **Contracts:** none touched; the retry changes how the data is fetched,
 not what is kept.
+
+### Found 28 December: period 2 never started, and nothing warned for nine days (stage 5, step 8)
+
+**20 to 28 December have no plan.** Period 2 was to be set up on 19 December, before 18:05, by hand
+(decided 15 December); no working session came that day or after until the 28th. Every part of the
+machinery did what it had been told. The evening routine pressed "Run workflow" at 18:05 each evening;
+`trial.py` saw a date past its end, 18 December, and stopped after a minute, green. The alarm, which
+exists to fail when today has no plan, kept its own copy of the same date and answered "nothing to
+check", green. The morning check's instructions said "Trial over" after 19 December, so issue #1 said
+so each morning and suggested switching the routines off. The data cache stayed alive (restored every
+evening), and the evening pull starts at the cache's last row when that is older than two weeks, so
+the gap fills itself.
+
+**Why nothing could warn.** The end date lived in four places: `trial.py`, `alarm.yml` and the two
+tasks' instructions. Nothing automated knew that a period 2 existed, because writing it in was the
+very step that was missed: period 1's code was frozen until its last evening, so the change could not
+be made when it was decided. A machine cannot miss what it was never told. Period 2 is the trial's
+last, so this exact miss cannot recur; no reminder job is built for it.
+
+**Decided with the user: the nine days count as lost.** Period 2 keeps its decided start, 20 December,
+and its uptime counts 20 to 28 December as days without a plan, as period 1 counted 1 to 8 December.
+19 December stays the day between the periods. Rejected: starting period 2 on 29 December (its uptime
+would then measure only the days its code was live, and hide a fault of the run as a whole).
+
+### Built 28 December: period 2 set up, nine days late (stage 5, step 8)
+
+**The evening runs to 31 March 2027** (`b10c334`). `LAST_DAY` in `trial.py` is 31 March: the last
+forecast is written on 30 March, the evening of the 31st only pays. **No try begins after 23:10
+Berlin**, the "about 23:00" decided on 15 December: from 18:05 that is six tries, the last at 23:05,
+committed by about 23:40. A fixed six would have been wrong: the alarm tells a person to start the run
+by hand up to 19:59, and six hourly tries from then end after midnight, after the day they plan has
+begun. Each wait now lasts until its try's hour, not an hour after the last try ended, so slow tries
+cannot push the last one later. The job's time limit is 360 minutes. **The alarm reads the end date
+from `trial.py`** (decided with the user), with one `sed` that a test runs and compares with
+`LAST_DAY`: moving the date in one place now moves it for both. Plainly: that stops the trial and its
+alarm from ending apart, a half-done setup; it would not have caught this miss, where neither date was
+moved. Rejected: two copies, moved by hand. Pushing the alarm tested it at once: it read the date and
+failed, rightly, because 28 December has no plan.
+
+**A day whose simple rule lacks its old price too is written idle** (`195281f`; item 5 since 28
+November, held back while the code was frozen). On 28 November the rule's week-old price day, the
+21st, was never published, `from_slots` refused the blank forecast and the evening crashed with no
+plan. Now the plan is to stay idle: `plan_on` stays `simple rule`, so the page needs no new kind of
+day; `why` ends with "simple rule: price missing too, so the battery stays idle"; `net:naive (field)` is
+0 and the next evening pays it at 0 €. The page says it in plain words. How such a day is scored is
+decided with period 2's scores, from the record, which keeps both readings open. No replayed day
+reached this path, so no published number moves.
+
+**`pull-retries` is in main** as a merge commit (`fc2b0c2`), so `1640b62`, which the rerun's rows are
+stamped with, stays in main's history; period 2 runs with it from its first evening. **The page**
+(`ba722fd`) gives 19 December and 20 to 28 December their own notes, which otherwise read "the evening
+run did not finish", and counts an evening as over at 23:45, after the later last try. **The two
+scheduled tasks** say "second period", the new dates and the later last try; the evening start fires
+at `CRON_TZ=Europe/Berlin 5 18 * * *`, so it stays at 18:05 after 28 March. The morning check keeps its
+UTC timer and reports at 09:00 for the trial's last four mornings, which is harmless.
+
+Tests first, each failed by a planted bug: 17 test cases new or changed for the end date, the alarm's
+date, the tries and the real wait (8 planted bugs caught), 5 for the idle day (5 caught), 5 for the
+page's notes and the evening's end (3 caught). Found on the way: restoring a file with `mv` within the same second and at the same size can
+leave Python reading a stale bytecode copy of the planted version; the script that plants bugs now
+touches the file and clears the cache. **Leakage check:** no feature, split or input changed; the idle
+day's plan reads no price; settlement still pays plans only at real prices. **Contracts:** none touched.
